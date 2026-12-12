@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Железный Пакт — мод-вселенная для Hearts of Iron IV</title>
+<meta name="description" content="Один мод HOI4 — три проекта: Симуляция Парламента СТС, малая токмачка Redux и просто димия. Партии, коалиции, голосования и еженедельные сессии.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23d9a94a' d='M12 1.8l2.9 6.6 7.1.7-5.3 4.9 1.5 7-6.2-3.7-6.2 3.7 1.5-7L2 9.1l7.1-.7z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Oswald:wght@400;500;600;700&family=PT+Sans:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg0:#0b0f15; --bg1:#10151d; --surface:#151c26; --surface2:#1a2330; --overlay:#1e2836;
+  --line:rgba(217,169,74,.18); --line2:rgba(150,172,198,.14);
+  --gold:#d9a94a; --gold2:#f0c86e; --bronze:#8a6d2f;
+  --red:#e0483d; --green:#7ed447; --violet:#c06bff; --blue:#3f8efc; --amber:#f2a33c;
+  --tg:#2aabee; --ds:#5865f2;
+  --ok:#5ad06e; --warn:#f2a33c; --danger:#e0483d; --info:#4db3ff;
+  --ink:#e9eff6; --body-c:#c3cedb; --mut:#8b98a8; --paper:#ecdcb4;
+  --f-d:'Russo One','Arial Black',sans-serif; --f-c:'Oswald','Arial Narrow',sans-serif;
+  --f-b:'PT Sans',system-ui,sans-serif; --f-m:'JetBrains Mono',ui-monospace,monospace;
+  --nav-h:68px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;overflow-x:clip;scrollbar-color:#8a6d2f #0b0f15;scrollbar-width:thin}
+body{background:var(--bg0);color:var(--body-c);font-family:var(--f-b);font-size:16px;line-height:1.6;overflow-x:clip}
+::selection{background:var(--gold);color:#171207}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:#0b0f15;border-left:1px solid rgba(217,169,74,.08)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a8842f,#6b5626);border:2px solid #0b0f15;border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#f0c86e,#a8842f)}
+::-webkit-scrollbar-corner{background:#0b0f15}
+a{color:var(--gold2);text-decoration:none}
+button{font-family:inherit;cursor:pointer;color:inherit;background:none;border:none}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+img,svg{display:block}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.icf{width:20px;height:20px;fill:currentColor;stroke:none;flex:none}
+.mono{font-family:var(--f-m)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 28px}
+section{position:relative;scroll-margin-top:calc(var(--nav-h) + 22px)}
+
+/* ---------- background layers ---------- */
+#bg{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#0b0f15 0%,#0d1219 45%,#0b0f15 100%);overflow:hidden}
+.aur{position:absolute;border-radius:50%;filter:blur(70px);opacity:.16;will-change:transform}
+.aur.a{width:58vw;height:58vw;left:-14vw;top:-18vw;background:radial-gradient(circle,#d9a94a 0%,#7a4a12 45%,transparent 70%);animation:driftA 30s ease-in-out infinite alternate}
+.aur.b{width:52vw;height:52vw;right:-16vw;top:6vh;background:radial-gradient(circle,#274a7a 0%,#16233c 50%,transparent 72%);animation:driftB 36s ease-in-out infinite alternate}
+.aur.c{width:46vw;height:46vw;left:22vw;bottom:-24vw;background:radial-gradient(circle,#5a1f1c 0%,#2a1230 55%,transparent 75%);opacity:.13;animation:driftA 44s ease-in-out infinite alternate-reverse}
+@keyframes driftA{from{transform:translate(0,0) scale(1)}to{transform:translate(9vw,7vh) scale(1.15)}}
+@keyframes driftB{from{transform:translate(0,0) scale(1.1)}to{transform:translate(-8vw,10vh) scale(.95)}}
+#grain{position:fixed;inset:-40px;z-index:300;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E")}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:220;background:linear-gradient(90deg,var(--gold),var(--red) 35%,var(--violet) 68%,var(--green));box-shadow:0 0 10px rgba(217,169,74,.5)}
+
+/* ---------- nav ---------- */
+#nav{position:fixed;top:0;left:0;right:0;height:var(--nav-h);z-index:200;display:flex;align-items:center;border-bottom:1px solid var(--line);background:rgba(11,15,21,.72);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);transition:background .3s,box-shadow .3s}
+#nav.scrolled{background:rgba(11,15,21,.92);box-shadow:0 10px 34px rgba(0,0,0,.5)}
+.nav-in{max-width:1280px;margin:0 auto;padding:0 24px;width:100%;display:flex;align-items:center;gap:22px}
+.logo{display:flex;align-items:center;gap:11px;color:var(--ink)}
+.logo-star{width:34px;height:34px;color:var(--gold);filter:drop-shadow(0 0 7px rgba(217,169,74,.55))}
+.logo b{font-family:var(--f-d);font-weight:400;font-size:16px;letter-spacing:1.5px;display:block;line-height:1.1}
+.logo small{font-family:var(--f-m);font-size:9px;letter-spacing:2.5px;color:var(--gold);display:block}
+.nav-links{display:flex;gap:4px;margin-left:auto}
+.nav-links a{font-family:var(--f-c);font-size:13.5px;font-weight:500;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);padding:9px 13px;border-radius:6px;position:relative;transition:color .25s}
+.nav-links a:hover{color:var(--ink)}
+.nav-links a.active{color:var(--gold2)}
+.nav-links a.active::after{content:"";position:absolute;left:13px;right:13px;bottom:3px;height:2px;background:linear-gradient(90deg,var(--gold),transparent);border-radius:2px}
+.nav-cta{display:flex;align-items:center;gap:12px}
+#muteBtn{display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid var(--line2);border-radius:8px;color:var(--mut);font-family:var(--f-m);font-size:10.5px;letter-spacing:1px;transition:.25s;position:relative}
+#muteBtn:hover{color:var(--ink);border-color:var(--line)}
+#muteBtn .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+#muteBtn.off .dot{background:#5a6675;box-shadow:none}
+#burger{display:none;width:42px;height:42px;align-items:center;justify-content:center;border:1px solid var(--line2);border-radius:8px;color:var(--ink)}
+#mobileMenu{position:fixed;top:var(--nav-h);left:0;right:0;z-index:199;background:rgba(11,15,21,.97);border-bottom:1px solid var(--line);max-height:0;overflow:hidden;transition:max-height .35s ease;backdrop-filter:blur(14px)}
+#mobileMenu.open{max-height:340px}
+#mobileMenu a{display:block;padding:15px 28px;font-family:var(--f-c);letter-spacing:2px;text-transform:uppercase;font-size:14px;color:var(--body-c);border-top:1px solid rgba(150,172,198,.07)}
+#mobileMenu a:hover{color:var(--gold2);background:rgba(217,169,74,.05)}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-family:var(--f-c);font-weight:600;font-size:14px;letter-spacing:1.8px;text-transform:uppercase;padding:14px 24px;border-radius:4px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));transition:filter .2s,transform .2s,box-shadow .2s;white-space:nowrap}
+.btn-gold{background:linear-gradient(135deg,#f0c86e,#d9a94a 48%,#a67c2e);color:#191204;box-shadow:0 6px 22px rgba(217,169,74,.25)}
+.btn-gold:hover{filter:brightness(1.1);transform:translateY(-2px);box-shadow:0 10px 30px rgba(217,169,74,.4)}
+.btn-ghost{border:1px solid var(--line);color:var(--gold2);background:rgba(217,169,74,.05);clip-path:none;border-radius:6px}
+.btn-ghost:hover{background:rgba(217,169,74,.13);transform:translateY(-2px)}
+.btn-sm{padding:10px 16px;font-size:12.5px}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.icon-btn{width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line2);border-radius:8px;color:var(--mut);transition:.25s;flex:none}
+.icon-btn:hover{color:var(--gold2);border-color:var(--line);background:rgba(217,169,74,.07)}
+.chip{display:inline-flex;align-items:center;gap:7px;font-family:var(--f-m);font-size:11px;letter-spacing:.8px;padding:6px 11px;border:1px solid var(--line2);border-radius:99px;background:rgba(26,35,48,.7);color:var(--mut)}
+.chip .ic,.chip .icf{width:13px;height:13px}
+
+/* ---------- brackets ---------- */
+.brackets{position:relative}
+.brackets::before,.brackets::after{content:"";position:absolute;width:16px;height:16px;pointer-events:none;z-index:2}
+.brackets::before{top:-1px;left:-1px;border-top:2px solid var(--gold);border-left:2px solid var(--gold)}
+.brackets::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--gold);border-right:2px solid var(--gold)}
+
+/* ---------- hero ---------- */
+.hero{padding:calc(var(--nav-h) + 64px) 0 72px;overflow:hidden;background-image:repeating-linear-gradient(0deg,rgba(140,170,210,.045) 0 1px,transparent 1px 46px),repeating-linear-gradient(90deg,rgba(140,170,210,.045) 0 1px,transparent 1px 46px)}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(75% 70% at 30% 30%,transparent 30%,rgba(11,15,21,.88) 100%);pointer-events:none}
+#heroMap{position:absolute;top:40px;right:-140px;width:min(920px,80vw);opacity:.5;pointer-events:none;will-change:transform;--o-sts:.2;--o-tok:.2;--o-dim:.2}
+.hero-grid{position:relative;display:grid;grid-template-columns:1.04fr .96fr;gap:52px;align-items:start}
+.hero-kicker{display:inline-flex;align-items:center;gap:10px;font-family:var(--f-m);font-size:11px;letter-spacing:2.6px;color:var(--gold);border:1px solid var(--line);padding:8px 14px;border-radius:3px;background:rgba(217,169,74,.06)}
+.hero-kicker .icf{width:13px;height:13px}
+.hero h1{font-family:var(--f-d);font-weight:400;font-size:clamp(46px,6.4vw,86px);line-height:1.02;color:var(--ink);letter-spacing:1px;margin:22px 0 8px;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+.hero h1 .pact{background:linear-gradient(100deg,#f0c86e 10%,#d9a94a 45%,#e0483d 90%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(217,169,74,.3))}
+.hero-sub{font-size:17.5px;max-width:540px;color:var(--body-c);margin:14px 0 28px}
+.hero-sub b{color:var(--paper)}
+.hero-ctas{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.hero-chips{display:flex;gap:9px;flex-wrap:wrap}
+.hero-coords{margin-top:34px;font-family:var(--f-m);font-size:10.5px;letter-spacing:2px;color:#5d6b7c;display:flex;align-items:center;gap:10px}
+.hero-coords::before{content:"";width:34px;height:1px;background:var(--bronze)}
+[data-anim]{opacity:0;animation:fadeUp .85s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--d,0s)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+
+/* parliament panel */
+.panel{background:linear-gradient(180deg,#182130,#121924);border:1px solid var(--line);border-radius:10px;padding:22px 22px 18px;box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(240,200,110,.08);position:relative}
+.panel.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}55%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.live{display:flex;align-items:center;gap:8px;font-family:var(--f-m);font-size:10.5px;letter-spacing:2px;color:var(--red)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 9px var(--red);animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+#sessionNo{font-family:var(--f-m);font-size:11px;letter-spacing:1.4px;color:var(--gold2)}
+.bill{border:1px solid var(--line2);background:rgba(11,15,21,.55);border-radius:8px;padding:13px 15px;margin-bottom:8px}
+.bill-label{font-family:var(--f-m);font-size:9.5px;letter-spacing:2.2px;color:var(--mut);margin-bottom:5px}
+#billTitle{font-family:var(--f-c);font-weight:600;font-size:16.5px;line-height:1.3;color:var(--ink);min-height:42px}
+.bill-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;flex-wrap:wrap}
+#billInit{font-family:var(--f-m);font-size:10.5px;display:inline-flex;align-items:center;gap:7px;color:var(--body-c)}
+#billInit i{width:8px;height:8px;border-radius:2px;flex:none}
+.quorum{font-family:var(--f-m);font-size:10px;color:var(--mut);letter-spacing:.6px}
+.seat-stage{position:relative;margin:4px 0 2px}
+#seatSvg{width:100%;height:auto}
+.seat{transition:fill .3s;cursor:pointer}
+.seat.v{animation:seatPop .3s}
+@keyframes seatPop{50%{transform:scale(1.5)}}
+.seat{transform-box:fill-box;transform-origin:center}
+#seatTip{position:absolute;z-index:5;pointer-events:none;background:#0b0f15;border:1px solid var(--line);color:var(--ink);font-family:var(--f-m);font-size:10.5px;padding:6px 9px;border-radius:6px;white-space:nowrap;opacity:0;transition:opacity .15s;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+#stamp{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-9deg) scale(2.4);opacity:0;font-family:var(--f-d);font-size:clamp(22px,3vw,32px);letter-spacing:4px;padding:8px 22px;border:3px solid;border-radius:6px;pointer-events:none;background:rgba(11,15,21,.75);backdrop-filter:blur(2px)}
+#stamp.show{animation:stampIn .5s cubic-bezier(.2,1.4,.3,1) forwards}
+#stamp.ok{color:var(--ok);border-color:var(--ok);text-shadow:0 0 18px rgba(90,208,110,.6)}
+#stamp.no{color:var(--danger);border-color:var(--danger);text-shadow:0 0 18px rgba(224,72,61,.6)}
+@keyframes stampIn{from{opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(2.4)}to{opacity:1;transform:translate(-50%,-50%) rotate(-9deg) scale(1)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0 10px;min-height:22px}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-m);font-size:10px;color:var(--mut)}
+.legend i{width:9px;height:9px;border-radius:50%;flex:none}
+.tally{display:flex;gap:14px;font-family:var(--f-m);font-size:12px;margin-bottom:7px}
+.tally b{font-size:16px}
+.t-za{color:var(--ok)}.t-no{color:var(--danger)}.t-ab{color:var(--mut)}
+.tbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#0b0f15;border:1px solid var(--line2);margin-bottom:14px}
+.tbar div{height:100%;width:0;transition:width .2s}
+#barZa{background:linear-gradient(90deg,#3f9e53,#5ad06e)}
+#barNo{background:linear-gradient(90deg,#a33229,#e0483d)}
+#barAb{background:#5a6675}
+.panel-btns{display:flex;gap:10px;flex-wrap:wrap}
+.panel-btns .btn{flex:1;min-width:170px}
+#voteLog{list-style:none;margin-top:13px;border-top:1px dashed var(--line2);padding-top:9px;display:flex;flex-direction:column;gap:4px}
+#voteLog li{font-family:var(--f-m);font-size:10px;color:var(--mut);letter-spacing:.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#voteLog li b{font-weight:600}
+#voteLog li.pass b{color:var(--ok)}#voteLog li.fail b{color:var(--danger)}
+#voteLog:empty{display:none}
+
+/* hero stats */
+.stats{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:58px;border-top:1px solid var(--line);padding-top:26px}
+.stat b{font-family:var(--f-m);font-weight:700;font-size:clamp(26px,3vw,36px);color:var(--gold2);display:block;line-height:1;text-shadow:0 0 24px rgba(217,169,74,.35)}
+.stat span{font-family:var(--f-c);font-size:12px;letter-spacing:1.8px;text-transform:uppercase;color:var(--mut)}
+
+/* ---------- ticker ---------- */
+.ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#0e131b;overflow:hidden;position:relative}
+.ticker::before,.ticker::after{content:"";position:absolute;top:0;bottom:0;width:90px;z-index:2;pointer-events:none}
+.ticker::before{left:0;background:linear-gradient(90deg,#0e131b,transparent)}
+.ticker::after{right:0;background:linear-gradient(-90deg,#0e131b,transparent)}
+#tickerTrack{display:flex;width:max-content;animation:tick 46s linear infinite}
+.ticker:hover #tickerTrack{animation-play-state:paused}
+@keyframes tick{to{transform:translateX(-50%)}}
+.tk{display:flex;align-items:center;gap:11px;padding:13px 30px;font-size:13.5px;color:var(--body-c);white-space:nowrap;border-right:1px solid rgba(150,172,198,.08)}
+.tk b{font-family:var(--f-m);font-size:9.5px;letter-spacing:1.6px;padding:3px 8px;border-radius:3px;color:#0c1016;font-weight:700}
+
+/* ---------- section headers ---------- */
+.sec-head{margin-bottom:46px;position:relative}
+.sec-kick{font-family:var(--f-m);font-size:11px;letter-spacing:3px;color:var(--gold);display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.sec-kick::after{content:"";height:1px;width:70px;background:linear-gradient(90deg,var(--bronze),transparent)}
+.sec-head h2{font-family:var(--f-d);font-weight:400;font-size:clamp(28px,4vw,44px);color:var(--ink);letter-spacing:.5px;line-height:1.12}
+.sec-head p{max-width:640px;margin-top:12px;color:var(--mut);font-size:16px}
+.ghost{position:absolute;top:-30px;right:-14px;font-family:var(--f-c);font-weight:700;font-size:clamp(120px,17vw,200px);line-height:1;color:transparent;-webkit-text-stroke:1px rgba(217,169,74,.13);pointer-events:none;user-select:none;z-index:0;will-change:transform}
+
+/* ---------- reveal ---------- */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .75s cubic-bezier(.2,.7,.2,1);transition-delay:var(--rd,0s)}
+.reveal.in{opacity:1;transform:none}
+
+/* ---------- projects ---------- */
+#projects{padding:96px 0 80px}
+#projects::before{content:"";position:absolute;inset:0;background:radial-gradient(55% 40% at 85% 8%,rgba(224,72,61,.09),transparent 70%);pointer-events:none}
+.proj-grid{display:grid;grid-template-columns:308px 1fr;gap:44px;position:relative;z-index:1}
+.rail{position:sticky;top:calc(var(--nav-h) + 24px);align-self:start}
+.rail-map-box{border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,#131a24,#0e141c);padding:10px;position:relative;overflow:hidden}
+.rail-map-box svg{width:100%;height:auto}
+.rail-cap{display:flex;align-items:center;gap:8px;font-family:var(--f-m);font-size:9.5px;letter-spacing:1.8px;color:var(--mut);padding:9px 4px 2px}
+.rail-cap i{width:7px;height:7px;border-radius:50%;background:var(--rail-c,var(--gold));box-shadow:0 0 8px var(--rail-c,var(--gold));transition:.4s}
+#railIndex{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.rail-item{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border:1px solid var(--line2);border-left:3px solid transparent;border-radius:8px;background:rgba(21,28,38,.6);transition:.3s;width:100%}
+.rail-item:hover{background:var(--surface2);transform:translateX(3px)}
+.rail-item.active{border-left-color:var(--rc);background:var(--surface2);transform:translateX(5px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.rail-item .num{font-family:var(--f-m);font-size:11px;color:var(--mut)}
+.rail-item.active .num{color:var(--rc)}
+.rail-item .nm{font-family:var(--f-c);font-weight:600;font-size:14.5px;letter-spacing:.6px;color:var(--ink);line-height:1.2;flex:1}
+.rail-item .nm small{display:block;font-family:var(--f-m);font-weight:400;font-size:9px;letter-spacing:1.4px;color:var(--mut);margin-top:3px}
+.rail-item .icf{width:16px;height:16px;color:var(--mut)}
+.rail-item.active .icf{color:var(--rc)}
+#dossierWrap{display:flex;flex-direction:column;gap:34px}
+.dossier{position:relative;border:1px solid var(--line2);border-left:3px solid var(--pc);border-radius:12px;background:linear-gradient(165deg,#171f2b 0%,#121822 70%);padding:30px 32px 26px;overflow:hidden;transition:transform .35s,box-shadow .35s,border-color .35s;scroll-margin-top:calc(var(--nav-h) + 24px)}
+.dossier:hover{transform:translateY(-4px);box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 0 1px var(--pc),0 0 44px -12px var(--pc)}
+.dossier.live{border-color:var(--pc)}
+.dossier .abbr{position:absolute;right:6px;top:-26px;font-family:var(--f-c);font-weight:700;font-size:150px;line-height:1;color:var(--pc);opacity:.055;pointer-events:none;user-select:none}
+.d-head{display:flex;align-items:flex-start;gap:18px;margin-bottom:16px;position:relative}
+.d-emb{width:70px;height:70px;flex:none;filter:drop-shadow(0 0 14px var(--pc));transition:transform .4s}
+.dossier:hover .d-emb{transform:rotate(-4deg) scale(1.05)}
+.d-title h3{font-family:var(--f-d);font-weight:400;font-size:clamp(20px,2.4vw,27px);color:var(--ink);line-height:1.15}
+.d-title .tag{font-family:var(--f-c);font-size:13px;letter-spacing:1.6px;text-transform:uppercase;color:var(--pc);margin-top:4px}
+.plat{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-family:var(--f-m);font-size:10.5px;letter-spacing:1.2px;padding:8px 12px;border-radius:7px;border:1px solid;flex:none}
+.plat .icf{width:16px;height:16px}
+.plat.tg{color:#7fd0f7;border-color:rgba(42,171,238,.4);background:rgba(42,171,238,.1)}
+.plat.ds{color:#aab2ff;border-color:rgba(88,101,242,.45);background:rgba(88,101,242,.12)}
+.d-desc{font-size:15.5px;max-width:640px;margin-bottom:20px}
+.d-feats{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;margin-bottom:20px}
+.d-feats li{list-style:none;display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--body-c)}
+.d-feats .ic{width:16px;height:16px;color:var(--pc);margin-top:3px}
+.d-parties{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.party{display:inline-flex;align-items:center;gap:7px;font-family:var(--f-m);font-size:10.5px;padding:5px 11px;border-radius:99px;border:1px solid var(--line2);background:rgba(11,15,21,.5);color:var(--body-c)}
+.party i{width:8px;height:8px;border-radius:50%;flex:none}
+.party em{font-style:normal;color:var(--mut)}
+.d-stats{display:flex;gap:30px;flex-wrap:wrap;border-top:1px dashed var(--line2);padding-top:16px;margin-bottom:20px}
+.dstat b{font-family:var(--f-m);font-size:21px;font-weight:700;color:var(--pc);display:block;line-height:1.1}
+.dstat span{font-family:var(--f-c);font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut)}
+.d-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn-join{color:var(--bt,#fff);box-shadow:0 6px 22px -6px var(--pc)}
+.btn-join:hover{filter:brightness(1.12);transform:translateY(-2px);box-shadow:0 12px 30px -6px var(--pc)}
+
+/* map svg */
+.terr{transition:fill-opacity .6s}
+.terr-sts{fill:var(--red);fill-opacity:var(--o-sts,.55)}
+.terr-tok{fill:var(--green);fill-opacity:var(--o-tok,.55)}
+.terr-dim{fill:var(--violet);fill-opacity:var(--o-dim,.55)}
+.frontline{stroke-dasharray:9 7;animation:march 1.1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-16}}
+.atk{animation:atkPulse 3.2s ease-in-out infinite}
+@keyframes atkPulse{0%,100%{opacity:.55}50%{opacity:.95}}
+.cap-star{animation:capPulse 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes capPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.map-label{font-family:var(--f-d);fill:rgba(238,242,248,.9);letter-spacing:3px}
+.map-sub{font-family:var(--f-m);fill:rgba(210,220,232,.62);letter-spacing:1px}
+.map-sea{font-family:var(--f-b);font-style:italic;fill:rgba(120,150,185,.5);letter-spacing:2px}
+
+/* ---------- mod ---------- */
+#mod{padding:96px 0;background:linear-gradient(180deg,transparent,rgba(16,22,31,.7) 18%,rgba(16,22,31,.7) 82%,transparent)}
+#mod::before{content:"";position:absolute;inset:0;background:radial-gradient(50% 42% at 12% 20%,rgba(126,212,71,.07),transparent 70%),radial-gradient(45% 40% at 90% 85%,rgba(217,169,74,.08),transparent 70%);pointer-events:none}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;position:relative;z-index:1;margin-bottom:56px}
+.feat{border:1px solid var(--line2);border-radius:10px;background:linear-gradient(170deg,#161e2a,#121722);padding:22px;transition:.3s;position:relative;overflow:hidden}
+.feat::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--fc,var(--gold));opacity:.7}
+.feat:hover{transform:translateY(-4px);border-color:var(--line);box-shadow:0 18px 44px rgba(0,0,0,.45)}
+.feat .ic,.feat .icf{width:26px;height:26px;color:var(--fc,var(--gold));margin-bottom:13px}
+.feat h4{font-family:var(--f-c);font-weight:600;font-size:16.5px;letter-spacing:.6px;color:var(--ink);margin-bottom:7px}
+.feat p{font-size:13.5px;color:var(--mut)}
+.tree-block{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#141b26,#0f151e);padding:26px 26px 22px;position:relative;z-index:1}
+.tree-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.tree-head h3{font-family:var(--f-d);font-weight:400;font-size:20px;color:var(--ink)}
+.tree-head .chip{margin-left:auto}
+#treeReset{margin-left:8px}
+.tree-hint{font-family:var(--f-m);font-size:10px;letter-spacing:1.6px;color:var(--mut);margin-bottom:14px}
+.tree-scroll{overflow-x:auto;padding-bottom:8px}
+#treeWrap{min-width:880px}
+#treeWrap svg{width:100%;height:auto}
+.fnode{cursor:pointer}
+.fnode .frect{fill:#151d29;stroke:#3a4759;stroke-width:1.4;transition:.25s}
+.fnode:hover .frect{stroke:#7c8ba0;fill:#1a2432}
+.fnode.sel .frect{stroke:var(--gold);stroke-width:2;filter:drop-shadow(0 0 7px rgba(217,169,74,.45))}
+.fnode.done .frect{fill:#15251c;stroke:#3f7a4c}
+.fnode.locked{opacity:.55}
+.fnode text{pointer-events:none}
+.fname{font-family:var(--f-c);font-weight:600;font-size:13px;fill:#e2e9f2;letter-spacing:.4px}
+.fdays{font-family:var(--f-m);font-size:8.5px;fill:#8b98a8;letter-spacing:1.5px}
+.fconn{fill:none;stroke:#39465a;stroke-width:2;stroke-dasharray:5 5;transition:.3s}
+.fconn.on{stroke:var(--gold);stroke-dasharray:none;filter:drop-shadow(0 0 4px rgba(217,169,74,.4))}
+.tree-legend{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--f-m);font-size:10px;color:var(--mut);margin:6px 0 18px}
+.tree-legend span{display:inline-flex;align-items:center;gap:6px}
+.tree-legend i{width:9px;height:9px;border-radius:50%}
+#treeDetail{border:1px solid var(--line2);border-radius:10px;background:rgba(11,15,21,.6);padding:20px 22px;display:grid;grid-template-columns:56px 1fr auto;gap:18px;align-items:start}
+.td-ic{width:56px;height:56px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--gold);background:rgba(217,169,74,.07)}
+.td-ic .ic,.td-ic .icf{width:28px;height:28px}
+.td-main h4{font-family:var(--f-c);font-weight:600;font-size:18px;color:var(--ink);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.td-status{font-family:var(--f-m);font-size:9px;letter-spacing:1.6px;padding:3px 9px;border-radius:99px;border:1px solid}
+.td-status.done{color:var(--ok);border-color:rgba(90,208,110,.5)}
+.td-status.avail{color:var(--gold2);border-color:var(--line)}
+.td-status.locked{color:var(--mut);border-color:var(--line2)}
+.td-req{font-family:var(--f-m);font-size:10.5px;color:var(--mut);margin:5px 0 8px}
+.td-flavor{font-style:italic;font-size:13.5px;color:var(--mut);margin-bottom:10px}
+.td-effects{list-style:none;display:flex;flex-direction:column;gap:4px}
+.td-effects li{font-family:var(--f-m);font-size:12px;color:var(--body-c);display:flex;gap:8px}
+.td-effects li::before{content:"▲";color:var(--ok);font-size:9px;margin-top:3px}
+.td-effects li.neg::before{content:"▼";color:var(--danger)}
+.td-effects li.info::before{content:"◆";color:var(--info)}
+.td-action{display:flex;flex-direction:column;gap:9px;align-items:stretch;min-width:180px}
+.study-btn{position:relative;overflow:hidden}
+.study-btn .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.28);pointer-events:none}
+.td-note{font-family:var(--f-m);font-size:10px;color:var(--mut);text-align:center;letter-spacing:.6px}
+
+/* ---------- start ---------- */
+#start{padding:96px 0}
+#start::before{content:"";position:absolute;inset:0;background:radial-gradient(55% 45% at 80% 20%,rgba(63,142,252,.08),transparent 70%);pointer-events:none}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;position:relative;z-index:1}
+.steps::before{content:"";position:absolute;top:29px;left:6%;right:6%;border-top:2px dashed rgba(217,169,74,.3);z-index:0}
+.step{position:relative;z-index:1;padding-top:4px}
+.step-num{width:58px;height:58px;display:flex;align-items:center;justify-content:center;font-family:var(--f-d);font-size:20px;color:var(--gold2);background:linear-gradient(160deg,#1c2532,#131a24);border:1px solid var(--line);clip-path:polygon(28% 0,72% 0,100% 28%,100% 72%,72% 100%,28% 100%,0 72%,0 28%);margin-bottom:16px;text-shadow:0 0 14px rgba(217,169,74,.5);transition:.3s}
+.step:hover .step-num{background:linear-gradient(160deg,#2a3446,#1a2330);transform:scale(1.07)}
+.step h4{font-family:var(--f-c);font-weight:600;font-size:17px;color:var(--ink);margin-bottom:8px;display:flex;align-items:center;gap:9px}
+.step h4 .ic{width:18px;height:18px;color:var(--gold)}
+.step p{font-size:13.5px;color:var(--mut);margin-bottom:12px}
+.start-cta{display:flex;gap:14px;margin-top:44px;flex-wrap:wrap;position:relative;z-index:1}
+
+/* ---------- comms ---------- */
+#comms{padding:96px 0}
+#comms::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 100%,rgba(88,101,242,.1),transparent 70%);pointer-events:none}
+.comms-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;position:relative;z-index:1}
+.comm{border:1px solid var(--line2);border-top:3px solid var(--cc);border-radius:12px;padding:26px 24px 22px;position:relative;overflow:hidden;transition:.3s;display:flex;flex-direction:column;gap:13px}
+.comm.tgc{background:linear-gradient(165deg,rgba(42,171,238,.13),#131a24 55%)}
+.comm.dsc{background:linear-gradient(165deg,rgba(88,101,242,.15),#131a24 55%)}
+.comm:hover{transform:translateY(-5px);box-shadow:0 24px 54px rgba(0,0,0,.5),0 0 40px -14px var(--cc);border-color:var(--cc)}
+.comm-top{display:flex;align-items:center;gap:13px}
+.comm-top .icf{width:38px;height:38px;color:var(--pc2)}
+.comm-top h4{font-family:var(--f-d);font-weight:400;font-size:17px;color:var(--ink);line-height:1.2}
+.comm-top small{font-family:var(--f-m);font-size:9.5px;letter-spacing:1.8px;color:var(--mut);display:block;margin-top:3px}
+.comm p{font-size:13.5px;color:var(--mut);flex:1}
+.comm-handle{font-family:var(--f-m);font-size:12px;color:var(--gold2);display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px dashed var(--line2);border-radius:7px;padding:8px 12px;background:rgba(11,15,21,.5)}
+.comm-members{font-family:var(--f-m);font-size:10.5px;color:var(--mut);display:flex;align-items:center;gap:7px}
+.comm-members .ic{width:14px;height:14px}
+.comm-btns{display:flex;gap:10px}
+.comm-btns .btn{flex:1}
+.comms-note{margin-top:22px;font-family:var(--f-m);font-size:10.5px;letter-spacing:1px;color:var(--mut);display:flex;align-items:center;gap:9px;position:relative;z-index:1}
+.comms-note .ic{width:15px;height:15px;color:var(--warn)}
+
+/* ---------- faq ---------- */
+#faq{padding:96px 0 110px}
+#faq::before{content:"";position:absolute;inset:0;background:radial-gradient(50% 40% at 15% 80%,rgba(192,107,255,.07),transparent 70%);pointer-events:none}
+.faq-list{max-width:840px;position:relative;z-index:1;display:flex;flex-direction:column;gap:12px}
+.faq-item{border:1px solid var(--line2);border-radius:10px;background:linear-gradient(170deg,#151d29,#111722);overflow:hidden;transition:border-color .3s}
+.faq-item.open{border-color:var(--line)}
+.faq-q{width:100%;display:flex;align-items:center;gap:16px;text-align:left;padding:19px 22px;font-family:var(--f-c);font-weight:600;font-size:16.5px;color:var(--ink);letter-spacing:.4px;transition:.25s}
+.faq-q:hover{color:var(--gold2)}
+.faq-q .qn{font-family:var(--f-m);font-size:11px;color:var(--gold);flex:none}
+.faq-q .ic{margin-left:auto;color:var(--mut);transition:transform .35s}
+.faq-item.open .faq-q .ic{transform:rotate(180deg);color:var(--gold)}
+.faq-a{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.2,.7,.2,1)}
+.faq-item.open .faq-a{grid-template-rows:1fr}
+.faq-a-in{overflow:hidden}
+.faq-a p{padding:0 22px 20px 55px;font-size:14.5px;color:var(--mut)}
+.faq-a b{color:var(--body-c)}
+
+/* ---------- footer ---------- */
+footer{border-top:1px solid var(--line);background:#0a0e13;padding:54px 0 30px;position:relative}
+.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px;margin-bottom:38px}
+.foot-grid p{font-size:13px;color:var(--mut);max-width:340px;margin-top:12px}
+.foot-h{font-family:var(--f-m);font-size:10.5px;letter-spacing:2.4px;color:var(--gold);margin-bottom:15px}
+.foot-links{list-style:none;display:flex;flex-direction:column;gap:9px}
+.foot-links a{color:var(--mut);font-size:14px;display:inline-flex;align-items:center;gap:9px;transition:.2s}
+.foot-links a:hover{color:var(--gold2);transform:translateX(3px)}
+.foot-links .icf{width:15px;height:15px}
+.foot-bottom{border-top:1px solid rgba(150,172,198,.09);padding-top:22px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:var(--f-m);font-size:10.5px;color:#5d6b7c;letter-spacing:.6px}
+.foot-bottom b{color:var(--gold)}
+
+/* ---------- toTop / toasts / modal ---------- */
+#toTop{position:fixed;right:24px;bottom:24px;z-index:210;width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(21,28,38,.9);color:var(--gold2);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transform:translateY(14px);transition:.35s;backdrop-filter:blur(8px)}
+#toTop.show{opacity:1;pointer-events:auto;transform:none}
+#toTop:hover{background:var(--surface2);box-shadow:0 0 24px rgba(217,169,74,.3)}
+#toasts{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:400;display:flex;flex-direction:column;gap:9px;align-items:center;pointer-events:none;width:min(92vw,480px)}
+.toast{display:flex;align-items:center;gap:10px;background:rgba(16,22,31,.96);border:1px solid var(--line);border-left:3px solid var(--gold);color:var(--ink);font-family:var(--f-m);font-size:12px;padding:12px 17px;border-radius:8px;box-shadow:0 16px 44px rgba(0,0,0,.6);animation:toastIn .35s cubic-bezier(.2,1.2,.3,1);max-width:100%}
+.toast .ic{width:16px;height:16px;color:var(--gold)}
+.toast.out{animation:toastOut .3s forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(12px) scale(.95)}}
+#modal{position:fixed;inset:0;z-index:350;display:none;align-items:center;justify-content:center;padding:20px}
+#modal.open{display:flex}
+.modal-back{position:absolute;inset:0;background:rgba(6,9,13,.78);backdrop-filter:blur(7px);animation:fadeIn .3s}
+@keyframes fadeIn{from{opacity:0}}
+.modal-box{position:relative;width:min(760px,94vw);max-height:88vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#182130,#111722);border:1px solid var(--line);border-radius:14px;box-shadow:0 40px 120px rgba(0,0,0,.7);animation:modalIn .4s cubic-bezier(.2,1.1,.3,1);overflow:hidden}
+@keyframes modalIn{from{opacity:0;transform:translateY(34px) scale(.96)}to{opacity:1;transform:none}}
+.modal-head{display:flex;align-items:center;gap:16px;padding:22px 26px;border-bottom:1px solid var(--line2);flex:none}
+.modal-head .d-emb{width:56px;height:56px}
+.modal-head h3{font-family:var(--f-d);font-weight:400;font-size:21px;color:var(--ink);line-height:1.15}
+.modal-head .tag{font-family:var(--f-c);font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--pc);margin-top:3px}
+#modalClose{margin-left:auto}
+.modal-body{overflow-y:auto;padding:24px 26px;scrollbar-color:#8a6d2f #111722}
+.modal-body::-webkit-scrollbar-track{background:#111722}
+.m-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.m-sec{margin-bottom:22px}
+.m-sec h5{font-family:var(--f-m);font-size:10.5px;letter-spacing:2.4px;color:var(--gold);margin-bottom:11px;display:flex;align-items:center;gap:10px}
+.m-sec h5::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.m-sec p{font-size:14.5px;margin-bottom:10px}
+.m-cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.role-list,.rule-list,.join-list{list-style:none;display:flex;flex-direction:column;gap:9px}
+.role-list li{font-size:13.5px;display:flex;gap:9px}
+.role-list b{color:var(--pc);font-family:var(--f-c);font-weight:600;letter-spacing:.4px;flex:none}
+.role-list span{color:var(--mut)}
+.rule-list li,.join-list li{font-size:13.5px;color:var(--body-c);display:flex;gap:11px}
+.rule-list .n,.join-list .n{font-family:var(--f-m);font-size:11px;color:var(--gold);border:1px solid var(--line);border-radius:5px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+.modal-foot{flex:none;display:flex;gap:12px;align-items:center;padding:17px 26px;border-top:1px solid var(--line2);background:rgba(11,15,21,.5);flex-wrap:wrap}
+.modal-foot .note{font-family:var(--f-m);font-size:10px;color:var(--mut);margin-left:auto}
+body.modal-open{overflow:hidden}
+
+noscript .ns{display:block;padding:14px 28px;background:#3a1512;color:#ffb3ab;font-family:var(--f-m);font-size:13px;text-align:center;margin-top:var(--nav-h)}
+
+/* ---------- responsive ---------- */
+@media (max-width:1060px){
+  .hero-grid{grid-template-columns:1fr;gap:44px}
+  .panel{max-width:600px}
+  #heroMap{right:-220px;opacity:.35}
+  .feat-grid{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:1fr 1fr;gap:30px}
+  .steps::before{display:none}
+}
+@media (max-width:900px){
+  .nav-links{display:none}
+  #burger{display:flex}
+  .nav-cta .btn{display:none}
+  #muteBtn span{display:none}
+  .proj-grid{grid-template-columns:1fr;gap:28px}
+  .rail{position:static}
+  #railIndex{flex-direction:row;overflow-x:auto;padding-bottom:6px}
+  .rail-item{min-width:210px}
+  .comms-grid{grid-template-columns:1fr}
+  .foot-grid{grid-template-columns:1fr 1fr}
+  #treeDetail{grid-template-columns:56px 1fr}
+  .td-action{grid-column:1/-1;flex-direction:row;align-items:center}
+}
+@media (max-width:620px){
+  .wrap{padding:0 18px}
+  .hero{padding-top:calc(var(--nav-h) + 40px)}
+  .stats{grid-template-columns:1fr 1fr;gap:22px}
+  .feat-grid{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  .dossier{padding:22px 18px}
+  .d-feats{grid-template-columns:1fr}
+  .d-head{flex-wrap:wrap}
+  .plat{margin-left:0}
+  .d-actions .btn{flex:1;min-width:150px}
+  .m-cols{grid-template-columns:1fr}
+  .foot-grid{grid-template-columns:1fr}
+  .panel-btns .btn{min-width:100%}
+  .hero-ctas .btn{flex:1;justify-content:center}
+  .faq-a p{padding-left:22px}
+  #toTop{right:14px;bottom:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important}
+  #tickerTrack{animation:none;transform:none}
+  .ticker{overflow-x:auto}
+  .reveal{opacity:1;transform:none}
+  [data-anim]{opacity:1;animation:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ======= ICON SPRITE ======= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1.8l2.9 6.6 7.1.7-5.3 4.9 1.5 7-6.2-3.7-6.2 3.7 1.5-7L2 9.1l7.1-.7z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2z"/></symbol>
+    <symbol id="i-tg" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></symbol>
+    <symbol id="i-ds" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></symbol>
+    <symbol id="i-gavel" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12.6 2.6l8.8 8.8-2.8 2.8-8.8-8.8zM10.2 7.8l6 6-9.4 9.4-3.4-3.4z"/><rect x="12" y="21" width="10" height="2" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-ballot" viewBox="0 0 24 24"><rect x="3.5" y="12" width="17" height="8.5" rx="1.5"/><path d="M8 12h8"/><rect x="8" y="2.5" width="8" height="7" rx="1"/><path d="M12 4v3.4m-1.8-1.6L12 7.4l1.8-1.6"/></symbol>
+    <symbol id="i-tank" viewBox="0 0 24 24"><rect x="2.5" y="14" width="19" height="6" rx="3"/><circle cx="6.5" cy="17" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="17" r="1.2" fill="currentColor" stroke="none"/><circle cx="17.5" cy="17" r="1.2" fill="currentColor" stroke="none"/><path fill="currentColor" stroke="none" d="M8.5 9h7v4h-7zM15 10h7.5v1.8H15z"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V3"/><path fill="currentColor" stroke="none" d="M5 4c4-2 6 2 10 0v8c-4 2-6-2-10 0z"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 17.5L4.5 7.5 9 11.5 12 4l3 7.5 4.5-4L21 17.5z"/><rect x="3" y="19" width="18" height="2.6" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 5.5v5h-5"/><path d="M20.2 10.5a8.5 8.5 0 1 0 .3 3.5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.5 8.5-8 10.5-4.5-2-8-5.5-8-10.5v-6z"/><path d="M8.5 12l2.5 2.5 4.5-4.5"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 5.5l6-2.5 6 2.5 6-2.5v15.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 3v15.5M15 5.5V21"/></symbol>
+    <symbol id="i-factory" viewBox="0 0 24 24"><path d="M3 21h18M4.5 21V11l5 3.5V11l5 3.5V11l5 3.5V21"/><path d="M5.5 9V4h2.5v5M11.5 9V6H14v3"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9.5 18.5V5.5l10-2v12"/><circle cx="7" cy="18.5" r="2.6" fill="currentColor" stroke="none"/><circle cx="17" cy="15.5" r="2.6" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.8 14.6c2.8.4 4.7 2.4 4.7 5.4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="14.5" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" stroke-width="2.4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke-width="2.2"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke-width="2.2"/></symbol>
+    <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M4 12h15m-6-6l6 6-6 6" stroke-width="2.2"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 20V5m-6 6l6-6 6 6" stroke-width="2.2"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M4 9v6h4l5 4.5v-15L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+    <symbol id="i-vol-x" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M4 9v6h4l5 4.5v-15L8 9z"/><path d="M16.5 9.5l5 5m0-5l-5 5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke-width="2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v11m-5-5l5 5 5-5"/><path d="M4 17v3.5h16V17"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11.5" height="11.5" rx="2"/><path d="M5 15V4.5h10.5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
+  </defs>
+</svg>
+
+<div id="bg" aria-hidden="true"><div class="aur a"></div><div class="aur b"></div><div class="aur c"></div></div>
+<div id="grain" aria-hidden="true"></div>
+<div id="progress" aria-hidden="true"></div>
+
+<!-- ======= NAV ======= -->
+<header id="nav">
+  <div class="nav-in">
+    <a class="logo" href="#top" aria-label="Железный Пакт — на главную">
+      <svg class="logo-star icf" aria-hidden="true"><use href="#i-star"/></svg>
+      <span><b>ЖЕЛЕЗНЫЙ ПАКТ</b><small>HOI4 · MOD UNIVERSE</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Основная навигация">
+      <a href="#projects" data-nav="projects">Проекты</a>
+      <a href="#mod" data-nav="mod">Мод</a>
+      <a href="#start" data-nav="start">Как вступить</a>
+      <a href="#faq" data-nav="faq">FAQ</a>
+    </nav>
+    <div class="nav-cta">
+      <button id="muteBtn" aria-pressed="true" title="Звук включён — нажми, чтобы выключить"><svg class="ic" aria-hidden="true"><use href="#i-vol" id="muteIcon"/></svg><span>ЗВУК</span><i class="dot"></i></button>
+      <a class="btn btn-gold btn-sm" href="#comms">Вступить</a>
+      <button id="burger" aria-expanded="false" aria-controls="mobileMenu" aria-label="Открыть меню"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+</header>
+<div id="mobileMenu">
+  <a href="#projects">Проекты</a>
+  <a href="#mod">Мод</a>
+  <a href="#start">Как вступить</a>
+  <a href="#faq">FAQ</a>
+  <a href="#comms" style="color:var(--gold2)">★ Вступить в пакт</a>
+</div>
+<noscript><div class="ns">Для работы симулятора парламента и интерактивных разделов включите JavaScript.</div></noscript>
+
+<main>
+<!-- ======= HERO ======= -->
+<section class="hero" id="top">
+  <div id="heroMap" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="hero-kicker" data-anim style="--d:.05s"><svg class="icf" aria-hidden="true"><use href="#i-star"/></svg>ФАН-ВСЕЛЕННАЯ · HEARTS OF IRON IV · ПОЛИТСИМ</span>
+        <h1 data-anim style="--d:.15s">ЖЕЛЕЗНЫЙ<br><span class="pact">ПАКТ</span></h1>
+        <p class="hero-sub" data-anim style="--d:.28s">Один мод — <b>три государства</b>. Симуляции парламента, где партии спорят, коалиции рушатся, а судьбу страны решает голосование в прямом эфире. Принятые законы становятся ивентами и национальными духами в HOI4.</p>
+        <div class="hero-ctas" data-anim style="--d:.4s">
+          <a class="btn btn-gold" href="#projects">Выбрать проект <svg class="ic" aria-hidden="true"><use href="#i-arrow-r"/></svg></a>
+          <a class="btn btn-ghost" href="#start">Как вступить</a>
+        </div>
+        <div class="hero-chips" data-anim style="--d:.5s">
+          <span class="chip"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>HOI4 1.14+</span>
+          <span class="chip"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Мод бесплатный</span>
+          <span class="chip"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>RU-комьюнити</span>
+          <span class="chip"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Сессии Пт–Вс</span>
+        </div>
+        <div class="hero-coords" data-anim style="--d:.6s">56°N 44°E // ШТАБ ПАКТА · КАНАЛ СВЯЗИ ОТКРЫТ</div>
+      </div>
+
+      <div class="panel brackets" id="panel" data-anim style="--d:.35s">
+        <div class="panel-head">
+          <span class="live"><i></i>ПРЯМОЙ ЭФИР · ЗАЛ СТС</span>
+          <span id="sessionNo">ЗАСЕДАНИЕ №47</span>
+        </div>
+        <div class="bill">
+          <div class="bill-label">ЗАКОНОПРОЕКТ НА РАССМОТРЕНИИ</div>
+          <div id="billTitle">…</div>
+          <div class="bill-meta">
+            <span id="billInit"><i></i><span>…</span></span>
+            <span class="quorum">Кворум: 57 из 112</span>
+          </div>
+        </div>
+        <div class="seat-stage">
+          <svg id="seatSvg" viewBox="0 0 340 180" role="img" aria-label="Полукруглый зал парламента на 112 мест"></svg>
+          <div id="stamp" aria-live="polite"></div>
+          <div id="seatTip"></div>
+        </div>
+        <div class="legend" id="legend"></div>
+        <div class="tally">
+          <span class="t-za">ЗА <b id="tallyZa">0</b></span>
+          <span class="t-no">ПРОТИВ <b id="tallyNo">0</b></span>
+          <span class="t-ab">ВОЗДЕРЖ. <b id="tallyAb">0</b></span>
+        </div>
+        <div class="tbar"><div id="barZa"></div><div id="barNo"></div><div id="barAb"></div></div>
+        <div class="panel-btns">
+          <button class="btn btn-gold" id="voteBtn"><svg class="ic" aria-hidden="true"><use href="#i-gavel"/></svg><span>Провести голосование</span></button>
+          <button class="btn btn-ghost btn-sm" id="nextBillBtn" title="Заменить законопроект"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><span>Другой закон</span></button>
+        </div>
+        <ul id="voteLog"></ul>
+      </div>
+    </div>
+
+    <div class="stats" data-anim style="--d:.55s">
+      <div class="stat"><b data-count="3">3</b><span>проекта во вселенной</span></div>
+      <div class="stat"><b data-count="112">112</b><span>мест в парламенте</span></div>
+      <div class="stat"><b data-count="240" data-suffix="+">240+</b><span>ивентов в моде</span></div>
+      <div class="stat"><b data-count="52">52</b><span>сессии сыграно</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======= TICKER ======= -->
+<div class="ticker" aria-label="Лента новостей вселенной"><div id="tickerTrack"></div></div>
+
+<!-- ======= PROJECTS ======= -->
+<section id="projects">
+  <div class="ghost" data-plx="0.05" aria-hidden="true">01</div>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-kick">01 // ПРОЕКТЫ ПАКТА</div>
+      <h2>Три проекта — одна вселенная</h2>
+      <p>Каждый проект — отдельное государство со своим парламентом, партиями и уставом. Общая карта, общая история, разные пути. Выбирай, где займёшь место.</p>
+    </div>
+    <div class="proj-grid">
+      <aside class="rail reveal" style="--rd:.1s">
+        <div class="rail-map-box brackets">
+          <div id="railMap"></div>
+          <div class="rail-cap"><i></i><span id="railCap">ПОЛИТИЧЕСКАЯ КАРТА · 1936 · ТЕАТР: ПАКТ</span></div>
+        </div>
+        <div id="railIndex" role="tablist" aria-label="Список проектов"></div>
+      </aside>
+      <div id="dossierWrap"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======= MOD ======= -->
+<section id="mod">
+  <div class="ghost" data-plx="0.05" aria-hidden="true">02</div>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-kick">02 // АРСЕНАЛ</div>
+      <h2>Что внутри мода</h2>
+      <p>«Железный пакт» — глобальная модификация, превращающая HOI4 в площадку для политических симуляций: три играбельные страны, парламентские механики и сотни ивентов.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat reveal" style="--fc:var(--red);--rd:.05s"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><h4>Три играбельные страны</h4><p>СТС, малая токмачка и Димия — со своими фокусами, духами, лидерами и стартовыми кризисами.</p></div>
+      <div class="feat reveal" style="--fc:var(--gold);--rd:.12s"><svg class="icf" aria-hidden="true"><use href="#i-spark"/></svg><h4>Парламентские ивенты</h4><p>240+ событий: коалиции, вотумы недоверия, перевыборы и решения, которые вы реально приняли в ТГ и ДС.</p></div>
+      <div class="feat reveal" style="--fc:var(--violet);--rd:.19s"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><h4>Кастомные идеологии</h4><p>Собственный спектр: от технократии и стального порядка до мемократии. У каждой — бонусы и стиль игры.</p></div>
+      <div class="feat reveal" style="--fc:var(--blue);--rd:.05s"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><h4>Сессионный мультиплеер</h4><p>Еженедельные кампании по вечерам. Между сессиями парламент работает в каналах проектов.</p></div>
+      <div class="feat reveal" style="--fc:var(--green);--rd:.12s"><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg><h4>Нейросетевой саундтрек</h4><p>Марши и гимны трёх государств, сгенерированные нейросетями и доведённые до ума летописцами Димии.</p></div>
+      <div class="feat reveal" style="--fc:var(--amber);--rd:.19s"><svg class="ic" aria-hidden="true"><use href="#i-factory"/></svg><h4>Баланс под политсим</h4><p>Экономика, лендлиз и производство перенастроены так, чтобы решения депутатов весили больше, чем микро.</p></div>
+    </div>
+
+    <div class="tree-block brackets reveal">
+      <div class="tree-head">
+        <h3>Национальные фокусы · ветка «Железный пакт»</h3>
+        <span class="chip"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Сборка 0.9.4 «Железный порядок» · 214 МБ</span>
+        <button class="icon-btn" id="treeReset" title="Сбросить древо фокусов" aria-label="Сбросить древо фокусов"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      </div>
+      <div class="tree-hint">НАЖМИ НА ФОКУС, ЧТОБЫ ОТКРЫТЬ ДОСЬЕ · ДОСТУПНЫЕ ФОКУСЫ МОЖНО ИЗУЧИТЬ</div>
+      <div class="tree-scroll"><div id="treeWrap"></div></div>
+      <div class="tree-legend">
+        <span><i style="background:var(--ok)"></i>изучен</span>
+        <span><i style="background:var(--gold)"></i>доступен</span>
+        <span><i style="background:#5a6675"></i>заблокирован</span>
+        <span class="mono" style="margin-left:auto">← прокрути древо, если не влезает →</span>
+      </div>
+      <div id="treeDetail"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======= START ======= -->
+<section id="start">
+  <div class="ghost" data-plx="0.05" aria-hidden="true">03</div>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-kick">03 // МОБИЛИЗАЦИЯ</div>
+      <h2>Путь в парламенте</h2>
+      <p>От установки игры до первого мандата — четыре шага. Новичков встречаем, обучаем и не бросаем.</p>
+    </div>
+    <div class="steps">
+      <div class="step reveal" style="--rd:.05s"><div class="step-num">01</div><h4><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Установи HOI4</h4><p>Лицензионная Hearts of Iron IV в Steam, версия 1.14+. Все DLC не обязательны — в мультиплеере они шарятся от хоста.</p><span class="chip">Steam · 1.14+</span></div>
+      <div class="step reveal" style="--rd:.15s"><div class="step-num">02</div><h4><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>Скачай сборку мода</h4><p>Актуальная сборка лежит в закрепе канала твоего проекта. Распакуй в Documents/Paradox Interactive/Hearts of Iron IV/mod и включи в лаунчере.</p><span class="chip">0.9.4 · 214 МБ</span></div>
+      <div class="step reveal" style="--rd:.25s"><div class="step-num">03</div><h4><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>Вступи в сообщество</h4><p>ТГ-канал для СТС или Discord-сервер для Токмачки и Димии. Пройди верификацию, выбери партию и получи роль.</p><span class="chip"><svg class="icf" aria-hidden="true"><use href="#i-tg"/></svg>ТГ</span> <span class="chip"><svg class="icf" aria-hidden="true"><use href="#i-ds"/></svg>ДС</span></div>
+      <div class="step reveal" style="--rd:.35s"><div class="step-num">04</div><h4><svg class="icf" aria-hidden="true"><use href="#i-gavel"/></svg>Займи место в зале</h4><p>Получи мандат депутата, вступи в первый созыв, голосуй по законам и играй сессии. Дальше — коалиции, интриги, история.</p><span class="chip"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Пт–Вс · 19:00 МСК</span></div>
+    </div>
+    <div class="start-cta reveal">
+      <a class="btn btn-gold" href="#projects">К проектам <svg class="ic" aria-hidden="true"><use href="#i-arrow-r"/></svg></a>
+      <a class="btn btn-ghost" href="#faq">Остались вопросы? → FAQ</a>
+    </div>
+  </div>
+</section>
+
+<!-- ======= COMMS ======= -->
+<section id="comms">
+  <div class="ghost" data-plx="0.05" aria-hidden="true">04</div>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-kick">04 // СВЯЗЬ</div>
+      <h2>Штаб связи</h2>
+      <p>Официальные каналы проектов. Подписывайся, проходи верификацию — и занимай место в зале.</p>
+    </div>
+    <div class="comms-grid" id="commsGrid"></div>
+    <div class="comms-note reveal"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Это единственные официальные ссылки пакта. Самозванцев и «зеркала» — в бан без разговоров.</div>
+  </div>
+</section>
+
+<!-- ======= FAQ ======= -->
+<section id="faq">
+  <div class="ghost" data-plx="0.05" aria-hidden="true">05</div>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-kick">05 // ДОПРОС</div>
+      <h2>Частые вопросы</h2>
+    </div>
+    <div class="faq-list">
+      <div class="faq-item reveal"><button class="faq-q" aria-expanded="false"><span class="qn">Q1</span>Что нужно, чтобы играть?<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><div class="faq-a"><div class="faq-a-in"><p>Лицензионная <b>Hearts of Iron IV</b> в Steam и наш бесплатный мод. Все DLC покупать не нужно: в мультиплеере они автоматически шарятся от хоста сессии. Для парламентской части достаточно Telegram или Discord — она живёт и без запуска игры.</p></div></div></div>
+      <div class="faq-item reveal" style="--rd:.06s"><button class="faq-q" aria-expanded="false"><span class="qn">Q2</span>Я новичок в HOI4. Возьмут?<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><div class="faq-a"><div class="faq-a-in"><p>Да. Роль депутата не требует микроконтроля: пиши законы, голосуй, спорь. Перед первой игровой сессией наставники проводят <b>ликбез по интерфейсу</b>, а в Димии вход вообще максимально простой — там помогут с каждым кликом.</p></div></div></div>
+      <div class="faq-item reveal" style="--rd:.12s"><button class="faq-q" aria-expanded="false"><span class="qn">Q3</span>Как проходят сессии?<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><div class="faq-a"><div class="faq-a-in"><p>Игровые сессии — <b>пятница–воскресенье с 19:00 МСК</b>, по 3–4 часа. Между ними парламент работает в каналах: заседания СТС по средам и субботам в 20:00, Малый совет Токмачки по субботам в 18:00. Анонсы — в закрепах.</p></div></div></div>
+      <div class="faq-item reveal" style="--rd:.18s"><button class="faq-q" aria-expanded="false"><span class="qn">Q4</span>Обязательно вступать во все три проекта?<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><div class="faq-a"><div class="faq-a-in"><p>Нет, выбери один — тот, чей вайб ближе. Вселенная общая: страны соседствуют на одной карте, а дипломатия между проектами идёт через послов. Совмещать можно, но мандат депутата — только в одном парламенте.</p></div></div></div>
+      <div class="faq-item reveal" style="--rd:.24s"><button class="faq-q" aria-expanded="false"><span class="qn">Q5</span>Это про реальную политику?<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><div class="faq-a"><div class="faq-a-in"><p>Нет. Все государства, партии и деятели — <b>вымышленные</b>. Это ролеплей и сатира в антураже 1936 года. Реальная агитация, оскорбления и разжигание — прямой бан во всех трёх проектах.</p></div></div></div>
+      <div class="faq-item reveal" style="--rd:.3s"><button class="faq-q" aria-expanded="false"><span class="qn">Q6</span>Мод выйдет в Steam Workshop?<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><div class="faq-a"><div class="faq-a-in"><p>Сейчас идут закрытые тесты: сборки выдаются в каналах проектов, чтобы версии у всех совпадали. После релиза <b>1.0 «Железный порядок»</b> мод отправится в Workshop — подпишешься в один клик.</p></div></div></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ======= FOOTER ======= -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="logo" href="#top"><svg class="logo-star icf" aria-hidden="true"><use href="#i-star"/></svg><span><b>ЖЕЛЕЗНЫЙ ПАКТ</b><small>HOI4 · MOD UNIVERSE</small></span></a>
+        <p>Фанатская мод-вселенная для Hearts of Iron IV: три государства, три парламента, одна карта. Laws are made here — история пишется здесь.</p>
+      </div>
+      <div>
+        <div class="foot-h">РАЗДЕЛЫ</div>
+        <ul class="foot-links">
+          <li><a href="#projects">Проекты пакта</a></li>
+          <li><a href="#mod">Что внутри мода</a></li>
+          <li><a href="#start">Как вступить</a></li>
+          <li><a href="#faq">Частые вопросы</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="foot-h">СООБЩЕСТВА</div>
+        <ul class="foot-links">
+          <li><a href="https://t.me/sts_parlament" target="_blank" rel="noopener"><svg class="icf" aria-hidden="true"><use href="#i-tg"/></svg>СТС · Telegram</a></li>
+          <li><a href="https://discord.gg/tokmachka-redux" target="_blank" rel="noopener"><svg class="icf" aria-hidden="true"><use href="#i-ds"/></svg>малая токмачка Redux · Discord</a></li>
+          <li><a href="https://discord.gg/dimiya" target="_blank" rel="noopener"><svg class="icf" aria-hidden="true"><use href="#i-ds"/></svg>просто димия · Discord</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 ЖЕЛЕЗНЫЙ ПАКТ · куратор вселенной — <b>Дамир</b></span>
+      <span>Фан-проект. Не аффилирован с Paradox Interactive. Hearts of Iron IV — торговая марка Paradox Development Studio.</span>
+    </div>
+  </div>
+</footer>
+
+<button id="toTop" aria-label="Наверх"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+<div id="toasts" aria-live="polite"></div>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-back" id="modalBack"></div>
+  <div class="modal-box brackets">
+    <div class="modal-head" id="modalHead"></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================== helpers ============================== */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fmt=n=>n.toLocaleString("ru-RU");
+
+/* ============================== data ============================== */
+const PARTIES=[
+  {id:"order",  name:"Стальной порядок", seats:34, color:"#e0483d"},
+  {id:"labor",  name:"Трудовой фронт",   seats:26, color:"#f2a33c"},
+  {id:"liberal",name:"Либеральный блок", seats:22, color:"#3f8efc"},
+  {id:"green",  name:"Зелёная коалиция", seats:18, color:"#7ed447"},
+  {id:"ind",    name:"Независимые",      seats:12, color:"#9aa7b5"}
+];
+const BILLS=[
+  {t:"О всеобщей мобилизации мемной экономики", init:"order",  lean:{order:.9, labor:.72,liberal:.3, green:.45,ind:.55}},
+  {t:"О признании малой токмачки суверенным субъектом Пакта", init:"labor", lean:{order:.55,labor:.8, liberal:.65,green:.7, ind:.6}},
+  {t:"О выделении 120 ед. политвласти на пропаганду", init:"order", lean:{order:.85,labor:.6, liberal:.15,green:.3, ind:.4}},
+  {t:"Об учреждении ордена «Стальной депутат»", init:"labor", lean:{order:.8, labor:.75,liberal:.5, green:.55,ind:.65}},
+  {t:"О запрете капитуляции раньше 1945 года", init:"order", lean:{order:.92,labor:.85,liberal:.4, green:.35,ind:.6}},
+  {t:"О технологическом обмене с Димией", init:"liberal", lean:{order:.5, labor:.55,liberal:.8, green:.75,ind:.6}}
+];
+const PROJECTS=[
+  {
+    id:"sts", abbr:"СТС", name:"Союз Телеграмных Сообществ", tag:"Симуляция Парламента",
+    color:"#e0483d", btnText:"#fff", platform:"tg", platName:"Telegram",
+    url:"https://t.me/sts_parlament", handle:"@sts_parlament", members:1240,
+    desc:"Флагманский проект вселенной: полноценная симуляция парламента в Telegram. Депутаты пишут законопроекты, собирают коалиции и голосуют в прямом эфире, а результаты заседаний превращаются в национальные духи и ивенты в HOI4.",
+    long:["СТС — старейшее государство пакта и его политическое ядро. Здесь всё по-взрослому: регламент, созывы, фракционная дисциплина и спикер, который стучит молотком по столу даже через экран. Каждый принятый закон гейм-мастера переносят в мод — от налогов до военных доктрин.","Именно в СТС родилась идея «Железного пакта»: объединить телеграмные политсимы в одну вселенную с общей картой HOI4. С тех пор пактগ্রহণ... пакт держится на трёх китах: честные голосования, злая сатира и уважение к оппонентам."],
+    feats:["Живые заседания с голосованием","Партии, коалиции и вотумы недоверия","Каждый закон меняет страну в моде","Пресса и дебаты в чате"],
+    parties:[["Стальной порядок","#e0483d","34"],["Трудовой фронт","#f2a33c","26"],["Либеральный блок","#3f8efc","22"],["Зелёная коалиция","#7ed447","18"],["Независимые","#9aa7b5","12"]],
+    stats:[["1 240","подписчиков"],["5","фракций"],["47","заседаний"]],
+    schedule:"Заседания — Ср и Сб, 20:00 МСК · Сессии HOI4 — Пт, 19:00 МСК",
+    roles:[["Спикер","ведёт заседания и следит за регламентом"],["Депутат","пишет законы и голосует"],["Лидер фракции","собирает коалицию и распределяет мандаты"],["Министр","исполняет законы в игровых сессиях"],["Пресса","освещает заседания в канале"]],
+    rules:["Один человек — один мандат. Альты = бан.","Дебаты жёсткие, но без оскорблений и перехода на личности.","Решения большинства обязательны для всех фракций.","Ролеплей ≠ реальная политика. Агитация вне игры запрещена."],
+    join:["Подпишись на канал @sts_parlament.","Пройди верификацию в чате депутатов (~5 минут).","Выбери фракцию — и получи мандат в новом созыве."],
+    commDesc:"Канал заседаний + чат депутатов. Анонсы, законы, прямые эфиры голосований."
+  },
+  {
+    id:"tok", abbr:"ТОК", name:"малая токмачка Redux", tag:"Перезапуск легендарной токмачки",
+    color:"#7ed447", btnText:"#0c1408", platform:"ds", platName:"Discord",
+    url:"https://discord.gg/tokmachka-redux", handle:"discord.gg/tokmachka-redux", members:480,
+    desc:"Наследница той самой малой токмачки, перезагруженная с нуля: быстрее, злее и организованнее. Discord-сервер с политсимом, где Малый совет избирается каждые две недели, а любой участник может основать партию.",
+    long:["Когда старая токмачка ушла в закат, её дух отказался капитулировать. Redux — это перезапуск с новым уставом, новым балансом и старым фирменным хаосом. Малый совет из девяти членов избирается каждые две недели, и каждая каденция — отдельный сезон со своими кризисами.","Гейм-мастера подкидывают ивенты прямо посреди недели: дефолт, эпидемия мемов, приграничный инцидент с Димией. Хочешь всё перевернуть — регистрируй партию, собирай агитацию и пробуй устроить переворот. Легальный, конечно. Обычно."],
+    feats:["Перевыборы каждые 2 недели","Свободное создание партий","Кризисы и ивенты от гейм-мастеров","Каналы партий и закрытый совет"],
+    parties:[["Мемократы","#7ed447",""],["Народный фронт Токмачки","#f2e33c",""],["Реваншисты","#4be0a2",""],["Оппозиция Redux","#3fd6d0",""]],
+    stats:[["480","участников"],["4","партии"],["12","созывов"]],
+    schedule:"Малый совет — Сб, 18:00 МСК · Сессии HOI4 — Вс, 17:00 МСК",
+    roles:[["Глава совета","избирается каждые две недели"],["Член совета","решает кризисы и подписывает указы"],["Партийный лидер","регистрирует партию и ведёт агитацию"],["Гражданин","голосует и участвует в ивентах"],["Гейм-мастер","придумывает кризисы и держит баланс"]],
+    rules:["Партия регистрируется через заявку в #реестр-партий.","Перевороты — только игровые механики, без рейдов и спама.","Решения совета исполняются, пока не отменены новым голосованием.","Мемы приветствуются. Токсичность — нет."],
+    join:["Зайди на discord.gg/tokmachka-redux.","Пройди верификацию и получи роль «Гражданин».","Вступай в партию или регистрируй свою — и в бой за совет."],
+    commDesc:"Сервер Малого совета: партии, выборы, кризисы и мемный генштаб."
+  },
+  {
+    id:"dim", abbr:"ДИМ", name:"просто димия", tag:"Государство имени Дамира",
+    color:"#c06bff", btnText:"#fff", platform:"ds", platName:"Discord",
+    url:"https://discord.gg/dimiya", handle:"discord.gg/dimiya", members:350,
+    desc:"Самое уютное государство вселенной: технократическая монархия Дамира, где всё «просто» — просто вступай, просто предлагай законы, просто строй свою Димию. Ламповые сессии, нейросетевые гимны и живая хроника.",
+    long:["Димия началась с простого вопроса: «А что, если сделать своё государство — без духоты?» Основатель Дамир собрал небольшой Discord-сервер, и вокруг него выросло технократическое царство с собственными гимнами, написанными нейросетями, и хроникой, которую жители ведут от первого лица.","Здесь не душат регламентом: сходки собираются по настроению, реформы предлагаются в один пост, а совместные кампании за Димию в HOI4 сопровождаются саундтреком собственного производства. Идеальный первый проект для новичка — и тихая гавань для ветеранов пакта."],
+    feats:["Ламповое комьюнити без духоты","Хроника и гимны от нейросетей","Совместные кампании за Димию","Простой вход для новичков"],
+    parties:[["Технократы Дамира","#c06bff",""],["Партия Прогресса","#ff5ec4",""],["Хранители устоев","#7a6bff",""],["Вольные города","#4dd6ff",""]],
+    stats:[["350","жителей"],["3","партии"],["9","сессий"]],
+    schedule:"Сходки — по настроению, анонс в ДС · Сессии — Сб, 19:00 МСК",
+    roles:[["Дамир I","основатель и вечный технократ"],["Технократ","предлагает реформы и ведёт проекты"],["Житель","участвует в сходках и сессиях"],["Летописец","ведёт хронику и генерирует гимны"]],
+    rules:["Уважение к жителям — главный закон Димии.","Любая реформа начинается с поста в #предложения.","Хроника пишется в игре, а не против реальных людей.","Гимны принимаются только с одобрения сходки."],
+    join:["Зайди на discord.gg/dimiya.","Поздоровайся в #врата-димии и получи роль «Житель».","Выбери дело по душе: реформы, хроника, музыка или армия."],
+    commDesc:"Уютный сервер Димии: сходки, хроника, нейросетевые гимны и планы на мир."
+  }
+];
+const TICKER=[
+  ["СТС","#e0483d","Парламент утвердил коалицию «Стальной рассвет» — 61 голос «за»"],
+  ["ТОКМАЧКА","#7ed447","Redux-обновление 2.1: перевыборы Малого совета в эту субботу"],
+  ["ДИМИЯ","#c06bff","Дамир I объявил технократический курс: +15% к скорости исследований"],
+  ["СТС","#e0483d","Вотум недоверия спикеру провален с разницей в 3 голоса"],
+  ["МОД","#d9a94a","Патч 0.9.4 «Железный порядок»: 47 новых ивентов и баланс лендлиза"],
+  ["ТОКМАЧКА","#7ed447","Открыт набор в Партию Зелёного Реванша — заявки в #реестр"],
+  ["ДИМИЯ","#c06bff","Новый гимн Димии, сгенерированный нейросетью, добавлен в саундтрек мода"],
+  ["ПАКТ","#d9a94a","Большая сессия HOI4: пятница, 19:00 МСК. Явка обязательна"],
+  ["СТС","#e0483d","Фракция «Трудовой фронт» внесла законопроект о мемной мобилизации"]
+];
+
+/* ============================== sound ============================== */
+const Sound=(()=>{
+  let ctx=null, on=true;
+  try{ on=localStorage.getItem("zp_sound")!=="0"; }catch(e){}
+  const ensure=()=>{ if(!ctx){ const AC=window.AudioContext||window.webkitAudioContext; if(AC) ctx=new AC(); } if(ctx&&ctx.state==="suspended") ctx.resume(); return ctx; };
+  function tone(f,type,dur,vol,when=0,slide=0){ const c=ensure(); if(!c||!on) return;
+    const t=c.currentTime+when, o=c.createOscillator(), g=c.createGain();
+    o.type=type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+.02); }
+  function noise(dur,vol,when=0,freq=500){ const c=ensure(); if(!c||!on) return;
+    const t=c.currentTime+when, len=Math.floor(c.sampleRate*dur), b=c.createBuffer(1,len,c.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+    const s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain();
+    s.buffer=b; f.type="lowpass"; f.frequency.value=freq; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    s.connect(f).connect(g).connect(c.destination); s.start(t); }
+  return {
+    get on(){return on;},
+    toggle(){ on=!on; try{localStorage.setItem("zp_sound",on?"1":"0");}catch(e){} if(on) this.click(); return on; },
+    click(){ tone(1500,"square",.05,.045); },
+    tick(){ tone(2100,"square",.03,.03); },
+    gavel(){ noise(.09,.4,0,420); tone(82,"sine",.18,.3,0,55); noise(.08,.3,.15,380); tone(70,"sine",.16,.24,.15,48); },
+    success(){ tone(220,"sawtooth",.3,.05); tone(330,"sawtooth",.3,.045,.02); tone(440,"sawtooth",.34,.04,.1); },
+    fail(){ tone(180,"sawtooth",.32,.05,0,120); tone(120,"sawtooth",.36,.05,.08,80); }
+  };
+})();
+const muteBtn=$("#muteBtn");
+function paintMute(){ const on=Sound.on;
+  muteBtn.classList.toggle("off",!on); muteBtn.setAttribute("aria-pressed",on);
+  muteBtn.title=on?"Звук включён — нажми, чтобы выключить":"Звук выключен — нажми, чтобы включить";
+  $("#muteIcon").setAttribute("href",on?"#i-vol":"#i-vol-x"); }
+muteBtn.addEventListener("click",()=>{ Sound.toggle(); paintMute(); toast(Sound.on?"Звук включён":"Звук выключен", Sound.on?"i-vol":"i-vol-x"); });
+paintMute();
+
+/* ============================== toast ============================== */
+function toast(msg,icon="i-check"){
+  const box=$("#toasts");
+  while(box.children.length>=3) box.firstChild.remove();
+  const el=document.createElement("div"); el.className="toast"; el.setAttribute("role","status");
+  el.innerHTML=`<svg class="ic" aria-hidden="true"><use href="#${icon}"/></svg><span></span>`;
+  el.lastElementChild.textContent=msg; box.appendChild(el);
+  setTimeout(()=>{ el.classList.add("out"); setTimeout(()=>el.remove(),320); },3200);
+}
+
+/* ============================== copy ============================== */
+function copyText(text){
+  const done=()=>toast("Ссылка скопирована: "+text,"i-copy");
+  const fallback=()=>{ const ta=document.createElement("textarea"); ta.value=text; ta.style.cssText="position:fixed;opacity:0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }catch(e){ toast("Не удалось скопировать — скопируй вручную","i-x"); }
+    ta.remove(); };
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(fallback);
+  else fallback();
+}
+
+/* ============================== map builder ============================== */
+function buildMap(p){
+  return `<svg viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Политическая карта вселенной Железный пакт">
+  <defs>
+    <pattern id="${p}grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="rgba(140,170,210,.09)" stroke-width="1"/>
+    </pattern>
+    <marker id="${p}arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#e0483d"/>
+    </marker>
+  </defs>
+  <rect width="800" height="520" fill="url(#${p}grid)"/>
+  <text x="120" y="42" class="map-sea" font-size="14">СЕВЕРНОЕ МОРЕ</text>
+  <text x="520" y="470" class="map-sea" font-size="13">ПРОЛИВ СООБЩЕСТВ</text>
+  <path d="M60,120 L140,70 L230,90 L300,50 L420,70 L520,40 L640,80 L730,140 L750,240 L700,330 L740,420 L640,470 L520,440 L430,480 L320,450 L220,480 L120,420 L70,320 L100,220 Z"
+    fill="#242e3c" stroke="#0b0f15" stroke-width="3"/>
+  <path class="terr terr-sts" d="M70,130 L150,75 L240,95 L310,55 L370,95 L350,190 L390,270 L330,340 L230,350 L130,410 L80,320 L105,225 Z" stroke="#0b0f15" stroke-width="2.5"/>
+  <path class="terr terr-tok" d="M330,340 L395,275 L470,300 L488,368 L430,420 L345,405 Z" stroke="#0b0f15" stroke-width="2.5"/>
+  <path class="terr terr-dim" d="M520,60 L640,85 L735,145 L748,245 L700,335 L640,300 L560,320 L520,240 L540,150 Z" stroke="#0b0f15" stroke-width="2.5"/>
+  <path class="frontline" d="M330,340 L395,275" fill="none" stroke="#f2a33c" stroke-width="2.5"/>
+  <path class="frontline" d="M560,320 L640,300" fill="none" stroke="#c06bff" stroke-width="2"/>
+  <path class="atk" d="M282,296 L344,306 L340,290 L384,322 L332,338 L338,320 L278,312 Z" fill="rgba(224,72,61,.6)" stroke="#0b0f15" stroke-width="1.5"/>
+  <path class="atk" d="M600,150 C620,120 650,110 680,118" fill="none" stroke="#e0483d" stroke-width="3" marker-end="url(#${p}arr)" style="animation-delay:1.4s"/>
+  <text x="150" y="212" class="map-label" font-size="27">С.Т.С.</text>
+  <text x="152" y="232" class="map-sub" font-size="9">СОЮЗ ТЕЛЕГРАМНЫХ СООБЩЕСТВ</text>
+  <text x="352" y="356" class="map-label" font-size="12" letter-spacing="1.5">ТОКМАЧКА</text>
+  <text x="590" y="196" class="map-label" font-size="22">ДИМИЯ</text>
+  <text x="592" y="214" class="map-sub" font-size="9">ЦАРСТВО ТЕХНОКРАТОВ</text>
+  <g class="cap-star"><path transform="translate(230,252) scale(.9)" d="M0,-9 L2.6,-3 L9,-2.6 L4,1.6 L5.4,8 L0,4.4 L-5.4,8 L-4,1.6 L-9,-2.6 L-2.6,-3 Z" fill="#f0c86e" stroke="#0b0f15" stroke-width="1"/></g>
+  <text x="243" y="258" class="map-sub" font-size="9">ПАКТГРАД</text>
+  <g class="cap-star" style="animation-delay:.8s"><path transform="translate(414,382) scale(.7)" d="M0,-9 L2.6,-3 L9,-2.6 L4,1.6 L5.4,8 L0,4.4 L-5.4,8 L-4,1.6 L-9,-2.6 L-2.6,-3 Z" fill="#f0c86e" stroke="#0b0f15" stroke-width="1"/></g>
+  <text x="424" y="388" class="map-sub" font-size="8.5">МАЛЫЙ ПЛАЦДАРМ</text>
+  <g class="cap-star" style="animation-delay:1.6s"><path transform="translate(628,238) scale(.85)" d="M0,-9 L2.6,-3 L9,-2.6 L4,1.6 L5.4,8 L0,4.4 L-5.4,8 L-4,1.6 L-9,-2.6 L-2.6,-3 Z" fill="#f0c86e" stroke="#0b0f15" stroke-width="1"/></g>
+  <text x="641" y="244" class="map-sub" font-size="9">ДАМИРГРАД</text>
+  <g transform="translate(724,60)">
+    <circle r="24" fill="rgba(11,15,21,.6)" stroke="rgba(217,169,74,.5)" stroke-width="1.5"/>
+    <path d="M0,-17 L5,4 L0,0 L-5,4 Z" fill="#d9a94a"/>
+    <text y="-30" text-anchor="middle" class="map-sub" font-size="10">С</text>
+  </g>
+  <g transform="translate(40,486)">
+    <rect width="120" height="5" fill="none" stroke="rgba(210,220,232,.5)"/>
+    <rect width="60" height="5" fill="rgba(210,220,232,.5)"/>
+    <text x="130" y="7" class="map-sub" font-size="9">0 — 100 КМ</text>
+  </g>
+  <text x="40" y="466" class="map-sub" font-size="9">ИЗДАНИЕ ШТАБА ПАКТА · ЛИСТ 1 · 1936</text>
+</svg>`;
+}
+$("#heroMap").innerHTML=buildMap("h");
+$("#railMap").innerHTML=buildMap("r");
+
+/* ============================== emblems ============================== */
+function emblem(id,size=70){
+  const inner={
+    sts:`<circle cx="36" cy="36" r="30" fill="rgba(224,72,61,.08)" stroke="#e0483d" stroke-width="2"/>
+      <circle cx="36" cy="36" r="25.5" fill="none" stroke="rgba(217,169,74,.5)" stroke-width="1"/>
+      <path transform="translate(36,35) scale(1.45)" d="M0,-13 L3.8,-4.6 L12.4,-4 L5.9,1.9 L7.9,10.4 L0,5.8 L-7.9,10.4 L-5.9,1.9 L-12.4,-4 L-3.8,-4.6 Z" fill="#e0483d"/>
+      <path d="M13,52 A28 28 0 0 1 8,32" fill="none" stroke="#d9a94a" stroke-width="2.4" stroke-dasharray="3.5 3"/>
+      <path d="M59,52 A28 28 0 0 0 64,32" fill="none" stroke="#d9a94a" stroke-width="2.4" stroke-dasharray="3.5 3"/>`,
+    tok:`<path d="M36 5 L62 19.5 V52.5 L36 67 L10 52.5 V19.5 Z" fill="rgba(126,212,71,.1)" stroke="#7ed447" stroke-width="2"/>
+      <path d="M49 26 a17 17 0 1 0 5 13" fill="none" stroke="#7ed447" stroke-width="2.6"/>
+      <path d="M49 18 l3 10 -10 1 Z" fill="#7ed447"/>
+      <path transform="translate(36,38) scale(.85)" d="M0,-13 L3.8,-4.6 L12.4,-4 L5.9,1.9 L7.9,10.4 L0,5.8 L-7.9,10.4 L-5.9,1.9 L-12.4,-4 L-3.8,-4.6 Z" fill="#7ed447"/>`,
+    dim:`<circle cx="36" cy="36" r="30" fill="rgba(192,107,255,.09)" stroke="#c06bff" stroke-width="2"/>
+      ${[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180,x1=36+24*Math.cos(r),y1=36+24*Math.sin(r),x2=36+30*Math.cos(r),y2=36+30*Math.sin(r);return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(192,107,255,.55)" stroke-width="2"/>`}).join("")}
+      <path transform="translate(36,36) scale(1.35)" d="M-12 6 L-10 -6 L-4.5 -1 L0 -9 L4.5 -1 L10 -6 L12 6 Z" fill="#c06bff"/>
+      <rect x="19.8" y="47" width="32.4" height="4.6" rx="2" fill="#c06bff"/>`
+  }[id];
+  return `<svg class="d-emb" width="${size}" height="${size}" viewBox="0 0 72 72" aria-hidden="true">${inner}</svg>`;
+}
+
+/* ============================== render: projects ============================== */
+function platBadge(pr){ return `<span class="plat ${pr.platform}"><svg class="icf" aria-hidden="true"><use href="#i-${pr.platform}"/></svg>${pr.platName.toUpperCase()}</span>`; }
+function joinBtn(pr,extra=""){ return `<a class="btn btn-join ${extra}" style="--pc:${pr.color};--bt:${pr.btnText};background:linear-gradient(135deg,${pr.color},${pr.color}cc 55%,${pr.color}88)" href="${pr.url}" target="_blank" rel="noopener"><svg class="icf" aria-hidden="true"><use href="#i-${pr.platform}"/></svg>${pr.platform==="tg"?"Открыть Telegram":"Открыть Discord"}</a>`; }
+
+$("#railIndex").innerHTML=PROJECTS.map((p,i)=>`
+  <button class="rail-item" data-goto="${p.id}" style="--rc:${p.color}" role="tab" aria-selected="false">
+    <span class="num">0${i+1}</span>
+    <span class="nm">${p.name}<small>${p.platName.toUpperCase()} · ${p.handle}</small></span>
+    <svg class="icf" aria-hidden="true"><use href="#i-${p.platform}"/></svg>
+  </button>`).join("");
+
+$("#dossierWrap").innerHTML=PROJECTS.map((p,i)=>`
+  <article class="dossier reveal" id="d-${p.id}" style="--pc:${p.color};--rd:${.08*i}s">
+    <span class="abbr" aria-hidden="true">${p.abbr}</span>
+    <div class="d-head">
+      ${emblem(p.id)}
+      <div class="d-title"><h3>${p.name}</h3><div class="tag">${p.tag}</div></div>
+      ${platBadge(p)}
+    </div>
+    <p class="d-desc">${p.desc}</p>
+    <ul class="d-feats">${p.feats.map(f=>`<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>${f}</li>`).join("")}</ul>
+    <div class="d-parties">${p.parties.map(pt=>`<span class="party"><i style="background:${pt[1]}"></i>${pt[0]}${pt[2]?` <em>· ${pt[2]}</em>`:""}</span>`).join("")}</div>
+    <div class="d-stats">${p.stats.map(s=>`<div class="dstat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("")}</div>
+    <div class="d-actions">
+      ${joinBtn(p)}
+      <button class="btn btn-ghost" data-dossier="${p.id}">Досье проекта</button>
+      <button class="icon-btn" data-copy="${p.url}" title="Скопировать ссылку" aria-label="Скопировать ссылку на ${p.name}"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
+    </div>
+  </article>`).join("");
+
+$("#commsGrid").innerHTML=PROJECTS.map((p,i)=>`
+  <div class="comm ${p.platform==="tg"?"tgc":"dsc"} reveal" style="--cc:${p.color};--pc2:${p.platform==="tg"?"#2aabee":"#8b95ff"};--rd:${.08*i}s">
+    <div class="comm-top">
+      <svg class="icf" aria-hidden="true"><use href="#i-${p.platform}"/></svg>
+      <div><h4>${p.name}</h4><small>${p.platName.toUpperCase()} · ОФИЦИАЛЬНЫЙ КАНАЛ</small></div>
+    </div>
+    <p>${p.commDesc}</p>
+    <div class="comm-members"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>${fmt(p.members)} ${p.id==="sts"?"подписчиков":p.id==="tok"?"участников":"жителей"}</div>
+    <div class="comm-handle"><span>${p.handle}</span></div>
+    <div class="comm-btns">
+      ${joinBtn(p,"btn-sm")}
+      <button class="icon-btn" data-copy="${p.url}" title="Скопировать ссылку" aria-label="Скопировать ссылку"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
+    </div>
+  </div>`).join("");
+
+/* ticker */
+const tkHTML=TICKER.map(t=>`<div class="tk"><b style="background:${t[1]}">${t[0]}</b><span>${t[2]}</span></div>`).join("");
+$("#tickerTrack").innerHTML=tkHTML+`<div aria-hidden="true" style="display:flex">${tkHTML}</div>`;
+/* fix: duplicate must be direct flex children for width */
+$("#tickerTrack").innerHTML=tkHTML+tkHTML.replace(/class="tk"/g,'class="tk" aria-hidden="true"');
+
+/* ============================== modal ============================== */
+const modal=$("#modal"); let lastFocus=null;
+function openDossier(id){
+  const p=PROJECTS.find(x=>x.id===id); if(!p) return;
+  lastFocus=document.activeElement;
+  modal.style.setProperty("--pc",p.color);
+  $("#modalHead").innerHTML=`${emblem(p.id,56)}<div><h3 id="modalTitle">${p.name}</h3><div class="tag" style="color:${p.color}">${p.tag}</div></div>
+    <button class="icon-btn" id="modalClose" aria-label="Закрыть досье"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>`;
+  $("#modalBody").innerHTML=`
+    <div class="m-chips">
+      <span class="chip"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>${fmt(p.members)} ${p.id==="sts"?"подписчиков":p.id==="tok"?"участников":"жителей"}</span>
+      <span class="chip"><svg class="icf" aria-hidden="true"><use href="#i-${p.platform}"/></svg>${p.platName}</span>
+      <span class="chip"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>${p.schedule}</span>
+    </div>
+    <div class="m-sec"><h5>О ПРОЕКТЕ</h5>${p.long.map(t=>`<p>${t}</p>`).join("")}</div>
+    <div class="m-cols">
+      <div class="m-sec"><h5>РОЛИ И ИЕРАРХИЯ</h5><ul class="role-list">${p.roles.map(r=>`<li><b>${r[0]}</b><span>— ${r[1]}</span></li>`).join("")}</ul></div>
+      <div class="m-sec"><h5>УСТАВ · КРАТКО</h5><ul class="rule-list">${p.rules.map((r,i)=>`<li><span class="n">${i+1}</span>${r}</li>`).join("")}</ul></div>
+    </div>
+    <div class="m-sec"><h5>КАК ВСТУПИТЬ</h5><ul class="join-list">${p.join.map((s,i)=>`<li><span class="n">${i+1}</span>${s}</li>`).join("")}</ul></div>
+    ${p.id==="dim"?`<div class="m-sec"><h5>ОСНОВАТЕЛЬ</h5><p>Государство основано и бессменно курируется <b style="color:${p.color}">Дамиром</b> — он же Дамир I, первый технократ и главный генератор гимнов.</p></div>`:""}`;
+  $("#modalFoot").innerHTML=`${joinBtn(p)}<button class="icon-btn" data-copy="${p.url}" title="Скопировать ссылку" aria-label="Скопировать ссылку"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><span class="note">ВЕРИФИКАЦИЯ ~5 МИНУТ</span>`;
+  modal.classList.add("open"); document.body.classList.add("modal-open");
+  $("#modalClose").addEventListener("click",closeDossier);
+  $("#modalClose").focus();
+  Sound.click();
+}
+function closeDossier(){ modal.classList.remove("open"); document.body.classList.remove("modal-open"); if(lastFocus) lastFocus.focus(); }
+$("#modalBack").addEventListener("click",closeDossier);
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){ if(modal.classList.contains("open")) closeDossier(); closeMenu(); }
+  if(e.key==="Tab"&&modal.classList.contains("open")){
+    const f=[...modal.querySelectorAll("button,a[href]")].filter(el=>el.offsetParent!==null);
+    if(!f.length) return;
+    const first=f[0], last=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+  }
+});
+
+/* global delegation: dossier open, copy, rail goto */
+document.addEventListener("click",e=>{
+  const d=e.target.closest("[data-dossier]"); if(d){ openDossier(d.dataset.dossier); return; }
+  const c=e.target.closest("[data-copy]"); if(c){ Sound.click(); copyText(c.dataset.copy); return; }
+  const g=e.target.closest("[data-goto]"); if(g){ Sound.click(); const el=$("#d-"+g.dataset.goto); if(el) el.scrollIntoView({behavior:RM?"auto":"smooth",block:"start"}); }
+});
+
+/* ============================== parliament simulator ============================== */
+const seatSvg=$("#seatSvg"), legend=$("#legend"), tip=$("#seatTip");
+const ROWS=[16,20,23,26,27], CX=170, CY=172;
+const seats=[]; let partyQueue=[];
+PARTIES.forEach(p=>{ for(let i=0;i<p.seats;i++) partyQueue.push(p); });
+let qi=0;
+ROWS.forEach((n,row)=>{
+  const r=58+row*24;
+  for(let j=0;j<n;j++){
+    const a=Math.PI-(j+.5)*(Math.PI/n);
+    const x=CX+r*Math.cos(a), y=CY-r*Math.sin(a);
+    const party=partyQueue[qi++];
+    const c=document.createElementNS("http://www.w3.org/2000/svg","circle");
+    c.setAttribute("cx",x.toFixed(1)); c.setAttribute("cy",y.toFixed(1)); c.setAttribute("r","5.2");
+    c.setAttribute("class","seat"); c.style.fill=party.color;
+    const t=document.createElementNS("http://www.w3.org/2000/svg","title"); c.appendChild(t);
+    seatSvg.appendChild(c);
+    seats.push({el:c,title:t,party,x,y,vote:null,idx:seats.length});
+  }
+});
+const voteOrder=[...seats].sort((a,b)=>a.x-b.x);
+const VOTE_COLOR={za:"#5ad06e",no:"#e0483d",ab:"#6b7684"};
+const VOTE_NAME={za:"ЗА",no:"ПРОТИВ",ab:"ВОЗДЕРЖАЛСЯ"};
+function seatTitle(s){ return `Место №${s.idx+1} · ${s.party.name}${s.vote?" · "+VOTE_NAME[s.vote]:""; }
+seats.forEach(s=>s.title.textContent=seatTitle(s));
+function renderLegend(mode){
+  legend.innerHTML = mode==="parties"
+    ? PARTIES.map(p=>`<span><i style="background:${p.color}"></i>${p.name} · ${p.seats}</span>`).join("")
+    : `<span><i style="background:${VOTE_COLOR.za}"></i>За</span><span><i style="background:${VOTE_COLOR.no}"></i>Против</span><span><i style="background:${VOTE_COLOR.ab}"></i>Воздержались</span>`;
+}
+renderLegend("parties");
+/* seat tooltip */
+const stage=$(".seat-stage");
+seatSvg.addEventListener("mousemove",e=>{
+  const c=e.target.closest(".seat"); if(!c){ tip.style.opacity=0; return; }
+  const s=seats.find(x=>x.el===c); if(!s) return;
+  tip.textContent=seatTitle(s);
+  const r=stage.getBoundingClientRect();
+  let tx=e.clientX-r.left+14, ty=e.clientY-r.top-30;
+  tx=Math.min(tx,r.width-tip.offsetWidth-4); ty=Math.max(2,ty);
+  tip.style.left=tx+"px"; tip.style.top=ty+"px"; tip.style.opacity=1;
+});
+seatSvg.addEventListener("mouseleave",()=>tip.style.opacity=0);
+
+let billIdx=0, session=47, voting=false, resultMode=false, voteToken=0, applied=0;
+const counts={za:0,no:0,ab:0};
+const voteBtn=$("#voteBtn"), nextBillBtn=$("#nextBillBtn"), stamp=$("#stamp"), panel=$("#panel");
+function renderBill(){
+  const b=BILLS[billIdx], init=PARTIES.find(p=>p.id===b.init);
+  $("#billTitle").textContent="«"+b.t+"»";
+  const bi=$("#billInit"); bi.querySelector("i").style.background=init.color;
+  bi.querySelector("span").textContent="Инициатор: "+init.name;
+  $("#sessionNo").textContent="ЗАСЕДАНИЕ №"+session;
+}
+function updateTally(){
+  $("#tallyZa").textContent=counts.za; $("#tallyNo").textContent=counts.no; $("#tallyAb").textContent=counts.ab;
+  $("#barZa").style.width=(counts.za/112*100)+"%"; $("#barNo").style.width=(counts.no/112*100)+"%"; $("#barAb").style.width=(counts.ab/112*100)+"%";
+}
+function resetSeats(){
+  seats.forEach(s=>{ s.vote=null; s.el.style.fill=s.party.color; s.el.classList.remove("v"); s.title.textContent=seatTitle(s); });
+  counts.za=counts.no=counts.ab=0; applied=0; updateTally(); renderLegend("parties");
+  stamp.className=""; stamp.textContent="";
+}
+function setVoteBtn(label,icon,disabled){
+  voteBtn.querySelector("span").textContent=label;
+  voteBtn.querySelector("use").setAttribute("href","#"+icon);
+  voteBtn.disabled=disabled; nextBillBtn.disabled=disabled;
+}
+function runVote(){
+  if(voting) return;
+  if(resultMode){ session++; billIdx=(billIdx+1)%BILLS.length; voteToken++; resetSeats(); renderBill(); resultMode=false; setVoteBtn("Провести голосование","i-gavel",false); Sound.click(); return; }
+  voting=true; const token=++voteToken;
+  setVoteBtn("Идёт голосование…","i-clock",true);
+  renderLegend("votes"); stamp.className=""; stamp.textContent="";
+  const b=BILLS[billIdx];
+  const rolls=voteOrder.map(s=>{
+    const lean=b.lean[s.party.id]??.5, r=Math.random();
+    return r<lean*.9 ? "za" : r<lean*.9+.12 ? "ab" : "no";
+  });
+  const dur=RM?250:1800, t0=performance.now();
+  function frame(now){
+    if(token!==voteToken) return;
+    const target=Math.min(112,Math.floor((now-t0)/dur*112));
+    while(applied<target){
+      const s=voteOrder[applied], v=rolls[applied];
+      s.vote=v; s.el.style.fill=VOTE_COLOR[v]; s.el.classList.add("v"); s.title.textContent=seatTitle(s);
+      counts[v]++; applied++;
+      if(applied%14===0) Sound.tick();
+    }
+    updateTally();
+    if(applied<112){ requestAnimationFrame(frame); return; }
+    voting=false; resultMode=true;
+    const pass=counts.za>=57;
+    stamp.textContent=pass?"ПРИНЯТО":"ОТКЛОНЕНО";
+    stamp.className="show "+(pass?"ok":"no");
+    panel.classList.add("shake"); setTimeout(()=>panel.classList.remove("shake"),400);
+    Sound.gavel(); setTimeout(()=>pass?Sound.success():Sound.fail(),320);
+    const li=document.createElement("li"); li.className=pass?"pass":"fail";
+    li.innerHTML=`№${session} · ${b.t.slice(0,34)}${b.t.length>34?"…":""} — <b>${pass?"ПРИНЯТО":"ОТКЛОНЕНО"} ${counts.za}:${counts.no}</b>`;
+    const log=$("#voteLog"); log.prepend(li); while(log.children.length>3) log.lastChild.remove();
+    setVoteBtn("Новое заседание","i-refresh",false);
+  }
+  requestAnimationFrame(frame);
+}
+voteBtn.addEventListener("click",runVote);
+nextBillBtn.addEventListener("click",()=>{
+  if(voting) return;
+  voteToken++; resetSeats(); resultMode=false;
+  billIdx=(billIdx+1)%BILLS.length; renderBill();
+  setVoteBtn("Провести голосование","i-gavel",false); Sound.click();
+});
+renderBill();
+
+/* ============================== focus tree ============================== */
+const FOCI=[
+  {id:"pact", name:["Железный пакт"], x:490, y:50, icon:"i-star", req:[], flavor:"Три государства подписывают договор о вечной дружбе. Или о вечной войне — как пойдёт.", effects:[["+120 политической власти"],["Открывает ветки реформ, армии и дипломатии","info"]]},
+  {id:"reform", name:["Парламентская","реформа"], x:170, y:160, icon:"i-gavel", req:["pact"], flavor:"Регламент переписан, молоток спикера отполирован. Депутаты довольны. Почти все.", effects:[["+10% к стабильности"],["+0.05 ежедневной политвласти"],["Открывает ивенты коалиций","info"]]},
+  {id:"army", name:["Стальная","программа"], x:490, y:160, icon:"i-tank", req:["pact"], flavor:"Заводы переходят на трёхсменку. Парламент требует отчёт — генштаб требует ещё один завод.", effects:[["+2 военных завода"],["+10% к производству пехотного снаряжения"]]},
+  {id:"diplo", name:["Дипломатия","сообществ"], x:810, y:160, icon:"i-flag", req:["pact"], flavor:"Послы пакта курсируют между ТГ и ДС быстрее, чем курьеры между штабами.", effects:[["+15% к мнению соседних стран"],["Открывает дипломатические ветки","info"]]},
+  {id:"elect", name:["Коалиционные","выборы"], x:170, y:272, icon:"i-ballot", req:["reform"], flavor:"Урны запечатаны, наблюдатели назначены. Интриги — по расписанию.", effects:[["Открывает ивент «Выборы созыва»","info"],["+5% к стабильности"],["+50 политической власти"]]},
+  {id:"plan", name:["План","«Токмачка»"], x:490, y:272, icon:"i-map", req:["army"], flavor:"Малый плацдарм на карте выглядит скромно. На деле — плацдарм для больших амбиций.", effects:[["+1 слот исследования"],["Решение «Операция „Малый плацдарм“»","info"],["+5% к скорости планирования"]]},
+  {id:"union", name:["Союз","с Димией"], x:706, y:272, icon:"i-crown", req:["diplo"], flavor:"Дамир I ставит подпись витиеватым пером. Технократы обеих стран аплодируют стоя.", effects:[["Димия вступает в пакт","info"],["+10% к исследованиям по договору"],["Общий рынок лендлиза","info"]]},
+  {id:"nap", name:["Пакты о","ненападении"], x:886, y:272, icon:"i-shield", req:["diplo"], flavor:"Границы признаны, гарантии розданы. По крайней мере, до следующего созыва.", effects:[["+20 к мнению СТС и Токмачки"],["−15% к стоимости гарантий","neg"]]}
+];
+const initialState=()=>{ const s={}; FOCI.forEach(f=>s[f.id]="locked"); s.pact="done"; unlock(s); return s; };
+function unlock(s){ FOCI.forEach(f=>{ if(s[f.id]==="locked"&&f.req.every(r=>s[r]==="done")) s[f.id]="avail"; }); }
+let fState=initialState(), fSel="pact", fBusy=false;
+const treeWrap=$("#treeWrap");
+function connPath(par,child){
+  const y1=par.y+32, y2=child.y-36, mid=(y1+y2)/2;
+  return `M${par.x},${y1} L${par.x},${mid} L${child.x},${mid} L${child.x},${y2}`;
+}
+function renderTree(){
+  let conns="", nodes="";
+  FOCI.forEach(f=>{
+    f.req.forEach(r=>{
+      const par=FOCI.find(x=>x.id===r);
+      const on=fState[f.id]==="done";
+      conns+=`<path class="fconn${on?" on":""}" d="${connPath(par,f)}"/>`;
+    });
+  });
+  FOCI.forEach(f=>{
+    const st=fState[f.id];
+    const badge = st==="done"
+      ? `<circle cx="${f.x+70}" cy="${f.y-20}" r="9" fill="#1c3323" stroke="#5ad06e"/><path d="M${f.x+66} ${f.y-20} l3 3 5-6" stroke="#5ad06e" stroke-width="2" fill="none"/>`
+      : st==="avail"
+      ? `<circle cx="${f.x+70}" cy="${f.y-20}" r="9" fill="#332a14" stroke="#d9a94a"/><path d="M${f.x+70} ${f.y-25} l4.5 5 -4.5 5 -4.5-5z" fill="#d9a94a"/>`
+      : `<circle cx="${f.x+70}" cy="${f.y-20}" r="9" fill="#1a222e" stroke="#5a6675"/><rect x="${f.x+66.5}" y="${f.y-21}" width="7" height="5.5" rx="1" fill="none" stroke="#8b98a8" stroke-width="1.3"/><path d="M${f.x+68} ${f.y-21} v-1.5 a2 2 0 0 1 4 0 v1.5" fill="none" stroke="#8b98a8" stroke-width="1.3"/>`;
+    const nameT=f.name.map((ln,i)=>`<tspan x="${f.x+14}" y="${f.y-4+(i-(f.name.length-1)/2)*15+ (f.name.length===1?4:0)}">${ln}</tspan>`).join("");
+    nodes+=`<g class="fnode ${st}${fSel===f.id?" sel":""}" data-fid="${f.id}" tabindex="0" role="button" aria-label="Фокус: ${f.name.join(" ")} — ${st==="done"?"изучен":st==="avail"?"доступен":"заблокирован"}">
+      <rect class="frect" x="${f.x-84}" y="${f.y-32}" width="168" height="64" rx="8"/>
+      <circle cx="${f.x-58}" cy="${f.y-2}" r="17" fill="rgba(217,169,74,.08)" stroke="${st==="done"?"#3f7a4c":"#3a4759"}"/>
+      <svg x="${f.x-70}" y="${f.y-14}" width="24" height="24" class="${["i-star","i-crown","i-flag","i-gavel"].includes(f.icon)?"icf":"ic"}" style="color:${st==="done"?"#5ad06e":st==="avail"?"#d9a94a":"#8b98a8"}"><use href="#${f.icon}"/></svg>
+      <text class="fname" text-anchor="middle">${nameT}</text>
+      <text class="fdays" x="${f.x+14}" y="${f.y+24}" text-anchor="middle">70 ДНЕЙ</text>
+      ${badge}
+    </g>`;
+  });
+  treeWrap.innerHTML=`<svg viewBox="0 0 980 330" xmlns="http://www.w3.org/2000/svg">${conns}${nodes}</svg>`;
+  renderDetail();
+}
+function renderDetail(){
+  const f=FOCI.find(x=>x.id===fSel), st=fState[f.id];
+  const reqNames=f.req.length?f.req.map(r=>FOCI.find(x=>x.id===r).name.join(" ")).join(", "):"нет — корневой фокус";
+  const statusTxt={done:"ИЗУЧЕН",avail:"ДОСТУПЕН",locked:"ЗАБЛОКИРОВАН"}[st];
+  const pending=f.req.filter(r=>fState[r]!=="done").map(r=>FOCI.find(x=>x.id===r).name.join(" "));
+  const action = st==="avail"
+    ? `<button class="btn btn-gold btn-sm study-btn" id="studyBtn"><span class="fill"></span><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span>Изучить фокус</span></button><span class="td-note">70 ДНЕЙ · УСКОРЕННО В ДЕМО</span>`
+    : st==="done"
+    ? `<span class="td-status done" style="text-align:center;padding:10px">✓ ФОКУС ИЗУЧЕН</span>`
+    : `<span class="td-note" style="text-align:left">Сначала изучи:<br><b style="color:var(--gold2)">${pending.join(", ")}</b></span>`;
+  $("#treeDetail").innerHTML=`
+    <div class="td-ic"><svg class="${["i-star","i-crown","i-flag","i-gavel"].includes(f.icon)?"icf":"ic"}" aria-hidden="true"><use href="#${f.icon}"/></svg></div>
+    <div class="td-main">
+      <h4>${f.name.join(" ")} <span class="td-status ${st}">${statusTxt}</span></h4>
+      <div class="td-req">ТРЕБУЕТСЯ: ${reqNames} · 70 дней</div>
+      <p class="td-flavor">«${f.flavor}»</p>
+      <ul class="td-effects">${f.effects.map(e=>`<li class="${e[1]||""}">${e[0]}</li>`).join("")}</ul>
+    </div>
+    <div class="td-action">${action}</div>`;
+  const sb=$("#studyBtn");
+  if(sb) sb.addEventListener("click",()=>studyFocus(f,sb));
+}
+function studyFocus(f,btn){
+  if(fBusy||fState[f.id]!=="avail") return;
+  fBusy=true; btn.disabled=true; Sound.click();
+  const fill=btn.querySelector(".fill"), t0=performance.now(), dur=RM?150:1150;
+  let ticked=0;
+  function fr(now){
+    const p=Math.min(1,(now-t0)/dur);
+    fill.style.width=(p*100)+"%";
+    const q=Math.floor(p*4); if(q>ticked){ ticked=q; Sound.tick(); }
+    if(p<1){ requestAnimationFrame(fr); return; }
+    fState[f.id]="done"; unlock(fState); fBusy=false;
+    renderTree(); Sound.success();
+    toast(`«${f.name.join(" ")}» изучен — ${f.effects[0][0]}`,"i-check");
+  }
+  requestAnimationFrame(fr);
+}
+treeWrap.addEventListener("click",e=>{
+  const g=e.target.closest(".fnode"); if(!g) return;
+  fSel=g.dataset.fid; Sound.click(); renderTree();
+});
+treeWrap.addEventListener("keydown",e=>{
+  if(e.key!=="Enter"&&e.key!==" ") return;
+  const g=e.target.closest(".fnode"); if(!g) return;
+  e.preventDefault(); fSel=g.dataset.fid; Sound.click(); renderTree();
+});
+$("#treeReset").addEventListener("click",()=>{
+  if(fBusy) return;
+  fState=initialState(); fSel="pact"; renderTree(); Sound.click(); toast("Древо фокусов сброшено","i-refresh");
+});
+renderTree();
+
+/* ============================== FAQ ============================== */
+$$(".faq-item").forEach(item=>{
+  const q=item.querySelector(".faq-q");
+  q.addEventListener("click",()=>{
+    const open=item.classList.contains("open");
+    $$(".faq-item.open").forEach(o=>{ o.classList.remove("open"); o.querySelector(".faq-q").setAttribute("aria-expanded","false"); });
+    if(!open){ item.classList.add("open"); q.setAttribute("aria-expanded","true"); }
+    Sound.click();
+  });
+});
+
+/* ============================== burger ============================== */
+const burger=$("#burger"), mMenu=$("#mobileMenu");
+function closeMenu(){ mMenu.classList.remove("open"); burger.setAttribute("aria-expanded","false"); }
+burger.addEventListener("click",()=>{
+  const open=mMenu.classList.toggle("open");
+  burger.setAttribute("aria-expanded",open); Sound.click();
+});
+mMenu.addEventListener("click",e=>{ if(e.target.closest("a")) closeMenu(); });
+document.addEventListener("click",e=>{ if(!e.target.closest("#nav")&&!e.target.closest("#mobileMenu")) closeMenu(); });
+
+/* ============================== reveals & counters ============================== */
+const io=new IntersectionObserver(es=>es.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); } }),{threshold:.12});
+$$(".reveal").forEach(el=>io.observe(el));
+const cio=new IntersectionObserver(es=>es.forEach(en=>{
+  if(!en.isIntersecting) return; cio.unobserve(en.target);
+  const el=en.target, target=+el.dataset.count, suf=el.dataset.suffix||"";
+  if(RM){ el.textContent=target+suf; return; }
+  const t0=performance.now(), dur=1100;
+  (function fr(now){ const p=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-p,3);
+    el.textContent=Math.round(target*e)+suf;
+    if(p<1) requestAnimationFrame(fr); })(t0);
+}),{threshold:.6});
+$$("[data-count]").forEach(el=>cio.observe(el));
+
+/* ============================== scroll orchestrator ============================== */
+const nav=$("#nav"), progress=$("#progress"), toTop=$("#toTop"), heroMap=$("#heroMap");
+const navLinks=$$("[data-nav]"), railItems=$$(".rail-item"), railMapSvg=$("#railMap svg");
+const dossiers=PROJECTS.map(p=>$("#d-"+p.id));
+const secIds=["projects","mod","start","comms","faq"];
+const plxEls=$$("[data-plx]");
+let ticking=false, activeRail=-1;
+function onScroll(){
+  if(ticking) return; ticking=true;
+  requestAnimationFrame(()=>{
+    ticking=false;
+    const y=scrollY, vh=innerHeight, dh=document.documentElement.scrollHeight-vh;
+    progress.style.width=(dh>0?y/dh*100:0)+"%";
+    nav.classList.toggle("scrolled",y>8);
+    toTop.classList.toggle("show",y>640);
+    /* active nav link */
+    let cur="";
+    secIds.forEach(id=>{ const el=document.getElementById(id); const r=el.getBoundingClientRect();
+      if(r.top<=vh*.4&&r.bottom>vh*.35) cur=id; });
+    navLinks.forEach(a=>a.classList.toggle("active",a.dataset.nav===cur));
+    /* rail active project */
+    const projR=document.getElementById("projects").getBoundingClientRect();
+    if(projR.top<vh&&projR.bottom>0){
+      let best=-1,bd=1e9;
+      dossiers.forEach((d,i)=>{ const r=d.getBoundingClientRect(); const c=r.top+r.height/2;
+        const dist=Math.abs(c-vh*.45); if(dist<bd){bd=dist;best=i;} });
+      if(best!==activeRail){
+        activeRail=best; const p=PROJECTS[best];
+        railItems.forEach((it,i)=>{ it.classList.toggle("active",i===best); it.setAttribute("aria-selected",i===best); });
+        dossiers.forEach((d,i)=>d.classList.toggle("live",i===best));
+        if(railMapSvg){ ["sts","tok","dim"].forEach(id=>railMapSvg.style.setProperty("--o-"+id,id===p.id?".88":".28")); }
+        document.querySelector(".rail").style.setProperty("--rail-c",p.color);
+        $("#railCap").textContent="АКТИВНЫЙ ТЕАТР: "+p.abbr+" · "+p.platName.toUpperCase();
+      }
+    }
+    /* parallax */
+    if(!RM){
+      if(y<vh*1.4) heroMap.style.transform=`translate3d(0,${(y*.13).toFixed(1)}px,0)`;
+      plxEls.forEach(el=>{
+        const r=el.parentElement.getBoundingClientRect();
+        if(r.bottom<0||r.top>vh) return;
+        const off=Math.max(-70,Math.min(70,(vh/2-(r.top+r.height/2))*parseFloat(el.dataset.plx)));
+        el.style.transform=`translate3d(0,${off.toFixed(1)}px,0)`;
+      });
+    }
+  });
+}
+addEventListener("scroll",onScroll,{passive:true});
+addEventListener("resize",()=>{ closeMenu(); onScroll(); });
+toTop.addEventListener("click",()=>{ scrollTo({top:0,behavior:RM?"auto":"smooth"}); Sound.click(); });
+onScroll();
+</script>
+</body>
+</html>
